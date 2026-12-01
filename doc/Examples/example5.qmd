@@ -28,7 +28,7 @@ Write options as `key: value` lines inside the block.
 
   Repeated links between the same two nodes in the same direction count once.
 
-- `height` sets the diagram height in whole pixels (default `400`, minimum `200`).
+- `width` and `height` set the diagram frame in whole pixels (at least 200). By default, the frame uses the available width and is 400 pixels high. When you set a width, the frame is centered and shrinks to fit on narrower screens.
 
 Give a diagram an ID, as in `~~~ {#procedure .dynamic-diagram}`, to link to it from elsewhere on the page.
 
@@ -49,6 +49,7 @@ Write `A --> B` to connect two steps or `A -- label --> B` to put text on the ar
 ```markdown
 ~~~ {#procedure .dynamic-diagram}
 layout: flow
+width: 600
 Collect data --> Check $\chi^2$ {shape="ellipse" color="#69adff"}
 Check $\chi^2$ -- $\chi^2 < 1$ --> Analyze results
 Check $\chi^2$ -- $\chi^2 \ge 1$ --> Review measurements
@@ -57,6 +58,7 @@ Check $\chi^2$ -- $\chi^2 \ge 1$ --> Review measurements
 
 ~~~ {#procedure .dynamic-diagram}
 layout: flow
+width: 600
 Collect data --> Check $\chi^2$ {shape="ellipse" color="#69adff"}
 Check $\chi^2$ -- $\chi^2 < 1$ --> Analyze results
 Check $\chi^2$ -- $\chi^2 \ge 1$ --> Review measurements

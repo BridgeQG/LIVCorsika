@@ -1,6 +1,7 @@
 .dynamic-diagram {
   position: relative;
-  margin-block: 1rem;
+  margin: 1rem auto;
+  max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--bs-border-color);
   border-radius: var(--bs-border-radius);

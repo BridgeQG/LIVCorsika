@@ -24,8 +24,6 @@ website:
   #    light: img/logo/logo_white.png
   #    dark: img/logo/logo_white.png
   #  left:
-  #    - text: "Home"
-  #      href: index.qmd
   #    - text: "Examples"
   #      menu:
   #        - href: doc/Examples/example1.qmd
