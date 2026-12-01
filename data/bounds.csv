@@ -1,5 +1,6 @@
 Messenger, Sign, Effect, delta(0), ELIV(1), ELIV(2), CL%, Source, Reference
-Gamma rays, -+, Birefringence, , 1e16, , , GRB 140206A, Gotz:2014vza
+Gamma rays, -, Birefringence, , 1e16, , , GRB 140206A, Gotz:2014vza
+Gamma rays, +, Birefringence, , 1e16, , , GRB 140206A, Gotz:2014vza
 Gamma rays, +, Time delays, , 9.02, 5.74e-8, 95, GRB 221009A, LHAASO:2024lub
 Gamma rays, -, Time delays, , 8.20, 5.66e-8, 95, GRB 221009A, LHAASO:2024lub
 Gamma rays, +, Pair decay, , 1.39e5, 1.17e-4, 95, LHAASO J2032+4102, Chen:2021hen
