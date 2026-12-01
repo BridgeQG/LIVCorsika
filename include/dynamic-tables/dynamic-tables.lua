@@ -438,6 +438,8 @@ function Pandoc(doc)
     if #table_bibliographies > 0 then
         local entries = fetch_inspire_entries(inspire_keys)
         local meta = doc.meta
+        -- Request Pandoc's citation styles for bibliographies emitted as raw HTML.
+        if next(entries) and meta["csl-css"] == nil then meta["csl-css"] = true end
         doc = doc:walk({
             Div = function(div)
                 local index = tonumber(div.attributes["dynamic-table-bibliography"])
