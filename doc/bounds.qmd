@@ -1,0 +1,17 @@
+---
+title: 'Bounds table'
+---
+
+~~~ {.dynamic-table}
+src: data/bounds.csv
+searchable: true
+sortable: true
+per-page: 15
+col 0: string, dropdown
+col 1: string, dropdown
+col 2: string, dropdown
+col 3: latexnum
+col 4: latexnum, units(Planck: 1, eV: 1.22e28, GeV: 1.22e19)
+col 5: latexnum, units(Planck: 1, eV: 1.22e28, GeV: 1.22e19)
+col 6: inspire
+~~~
