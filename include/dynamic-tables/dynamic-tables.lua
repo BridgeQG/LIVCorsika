@@ -22,7 +22,7 @@ local DEFAULTS = {
     sortable   = true,
     per_page   = 15,
     auto_type  = true,
-    show_biblio = "collapsed"
+    show_biblio = "hidden"
 }
 
 local BIBLIO_ATTRIBUTES = { expanded = " open", collapsed = "", hidden = " hidden" }

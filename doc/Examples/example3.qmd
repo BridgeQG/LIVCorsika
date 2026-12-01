@@ -30,7 +30,7 @@ Global options are specified as `key: value` pairs at the top of the block:
 - `searchable`: Shows or hides the full-row search bar above the table (`true` or `false`, default `true`).
 - `sortable`: Enables or disables sorting across all columns (`true` or `false`, default `true`).
 - `per-page`: Sets the initial number of rows per page (default `15`, with a selector for `10`, `15`, `25`, and `50` rows). The pagination footer hides automatically whenever the active row count fits within one page.
-- `show-biblio` controls the Table references list for tables with an `inspire` column. Use `expanded` to open the list on page load, `collapsed` to show just the heading until it is opened (the default), or `hidden` to keep only the citation previews.
+- `show-biblio` controls the Table references list for tables with an `inspire` column. Use `hidden` to keep only the citation previews (the default), `collapsed` to show a heading that readers can open, or `expanded` to open the list on page load.
 
 ## Column Options
 
