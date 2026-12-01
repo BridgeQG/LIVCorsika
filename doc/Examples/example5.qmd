@@ -28,7 +28,7 @@ Write options as `key: value` lines inside the block.
 
   Repeated links between the same two nodes in the same direction count once.
 
-- `height` sets the diagram height in whole pixels (default `400`, minimum `200`).
+- `width` and `height` set the diagram frame in whole pixels (at least 200). By default, the frame uses the available width and is 400 pixels high. When you set a width, the frame is centered and shrinks to fit on narrower screens.
 
 Give a diagram an ID, as in `~~~ {#procedure .dynamic-diagram}`, to link to it from elsewhere on the page.
 

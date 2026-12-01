@@ -19,6 +19,7 @@ end
 
 local DEFAULTS = {
     height         = 400,
+    min_dimension  = 200,
     points_curve   = 100,
     points_surface = 40,
     steps          = 25,
@@ -99,7 +100,7 @@ end
 local function parse_int(val, key, min_val, context)
     if val == nil then return nil end
     local n = tonumber(val)
-    if not n or math.floor(n) ~= n or n < min_val then
+    if not n or n < min_val or n % 1 ~= 0 then
         fail("Key '%s' in %s must be an integer >= %d (got '%s')", key, context, min_val, val)
     end
     return n
@@ -482,8 +483,8 @@ local function render_plot_canvas(el)
         xrange = parse_range(kv.xrange, "xrange", context),
         yrange = parse_range(kv.yrange, "yrange", context),
         zrange = parse_range(kv.zrange, "zrange", context),
-        width  = parse_int(kv.width, "width", 200, context),
-        height = parse_int(kv.height, "height", 200, context) or DEFAULTS.height,
+        width  = parse_int(kv.width, "width", DEFAULTS.min_dimension, context),
+        height = parse_int(kv.height, "height", DEFAULTS.min_dimension, context) or DEFAULTS.height,
         legend = legend_opt
     }
 

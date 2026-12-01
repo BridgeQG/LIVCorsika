@@ -8,7 +8,7 @@ local U = dofile(path.join({ SCRIPT_DIR, "..", "shared-utils.lua" }))
 
 local DEFAULTS = {
     height = 400,
-    min_height = 200,
+    min_dimension = 200,
     direction = "vertical",
     highlight = "all",
     manual_size = "uniform",
@@ -18,7 +18,7 @@ local DEFAULTS = {
 local SHAPES = { box = true, circle = true, ellipse = true, diamond = true }
 local STYLE_NAME = "[%w_][%w_%-]*"
 local SIZES = { uniform = true, outgoing = true, incoming = true, total = true, net = true }
-local OPTIONS = { source = true, layout = true, direction = true, size = true, height = true, highlight = true }
+local OPTIONS = { source = true, layout = true, direction = true, size = true, width = true, height = true, highlight = true }
 local ASSETS = {
     body_prefix = [[
 <script src="https://cdn.jsdelivr.net/npm/@antv/x6@3.1.5/dist/x6.min.js"></script>
@@ -218,12 +218,19 @@ local function parse_block(text, context)
     return options, rows
 end
 
+-- Validates a diagram dimension in whole pixels
+local function parse_dimension(value, name, context)
+    local pixels = tonumber(value)
+    if not pixels or pixels < DEFAULTS.min_dimension or pixels % 1 ~= 0 then
+        error(context .. ": " .. name .. " must be a whole number of at least " .. DEFAULTS.min_dimension .. " pixels", 0)
+    end
+    return pixels
+end
+
 -- Validates diagram options and fills in the defaults for the selected source
 local function diagram_options(options, context)
-    local height = tonumber(options.height or DEFAULTS.height)
-    if not height or height < DEFAULTS.min_height or height == math.huge or height % 1 ~= 0 then
-        error(context .. ": height must be a whole number of at least " .. DEFAULTS.min_height .. " pixels", 0)
-    end
+    local width = options.width and parse_dimension(options.width, "width", context)
+    local height = parse_dimension(options.height or DEFAULTS.height, "height", context)
 
     local layout, source = options.layout, options.source
     if layout ~= "flow" and layout ~= "network" then
@@ -246,7 +253,7 @@ local function diagram_options(options, context)
     return {
         layout = layout, direction = direction or (layout == "flow" and DEFAULTS.direction or nil),
         size = size, highlight = highlight
-    }, height
+    }, width, height
 end
 
 -- Parses depth and named selection rules through the same attribute reader
@@ -291,10 +298,12 @@ local function folder_source(project, source, context)
 end
 
 -- Builds the HTML mount container for a diagram
-local function render_diagram(config, id, height)
+local function render_diagram(config, id, width, height)
+    local style = string.format("height:%.0fpx", height)
+    if width then style = style .. string.format(";width:%.0fpx", width) end
     return pandoc.Div({}, pandoc.Attr(id, { "dynamic-diagram" }, {
         ["data-diagram"] = pandoc.json.encode(config),
-        style = string.format("height:%gpx", height)
+        style = style
     }))
 end
 
@@ -326,7 +335,7 @@ function Pandoc(doc)
                 error(context .. ": put '" .. key .. "' inside the block as a key: value line", 0)
             end
             local options, rows = parse_block(el.text, context)
-            local config, height = diagram_options(options, context)
+            local config, width, height = diagram_options(options, context)
             local graph
             if options.source then
                 config.depthStyles, config.namedStyles = parse_selection_rules(rows, context)
@@ -341,7 +350,7 @@ function Pandoc(doc)
                 graph = store_graph(parse_graph(rows, context))
             end
             config.graph = graph - 1
-            return render_diagram(config, id, height)
+            return render_diagram(config, id, width, height)
         end
     })
 
