@@ -1,9 +1,9 @@
-Messenger, Sign, Effect, delta(0), ELIV(1), ELIV(2), %CL, Source, Reference
-Gamma rays, ±, Birefringence, , 1e16, , 90, GRB 140206A, Gotz:2014vza
+Messenger, Sign, Effect, delta(0), ELIV(1), ELIV(2), CL%, Source, Reference
+Gamma rays, "+, -", Birefringence, , 1e16, , , GRB 140206A, Gotz:2014vza
 Gamma rays, +, Time delays, , 9.02, 5.74e-8, 95, GRB 221009A, LHAASO:2024lub
 Gamma rays, -, Time delays, , 8.20, 5.66e-8, 95, GRB 221009A, LHAASO:2024lub
 Gamma rays, +, Pair decay, , 1.39e5, 1.17e-4, 95, LHAASO J2032+4102, Chen:2021hen
 Gamma rays, +, Pair decay, , 1.16e5, 1.04e-4, 95, LHAASO J2032+4102, Cao:2021tat
 Gamma rays, +, Photon splitting, , , 1.81e-3, 95, LHAASO J2032+4102, Cao:2021tat
-Gamma rays, -, Breit-Wheeler, , 4.70, 1.17e-7, 95, 30 TeV blazars, Lang:2018yog
+Gamma rays, -, Breit-Wheeler, , 4.70, 1.17e-7, , Multi-source, Lang:2018yog
 Gamma rays, -, Bethe-Heitler, , , 1.72e-8, 95, Crab Nebula, Rubtsov:2016bea
