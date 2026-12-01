@@ -6,15 +6,15 @@ This guide outlines the basic steps to set up, configure, and publish your own v
 
 First, fork this repository to your own GitHub account.
 
-<img src="/img/Examples/gh_fork.png" width="600">
+<img src="/img/Examples/gh_fork.png" width="800">
 
 Once this is done, you will have the base template files in your new repository:
 
-<img src="/img/Examples/files_index.png" width="200">
+<img src="/img/Examples/files_index.png" width="400">
 
 To enable website hosting, you need to create an empty branch called `gh-pages`. Then, navigate to your repository settings, go to the GitHub Pages section, and select the `gh-pages` branch as your build and deployment source:
 
-<img src="/img/Examples/gh_pages.png" width="400">
+<img src="/img/Examples/gh_pages.png" width="600">
 
 ## 2. Configure Your Wiki
 
@@ -46,13 +46,13 @@ csl: bib/jcap.csl
 
 You can manage references by adding `.bib` files to the `bib/` folder. You can also change the citation style by updating the `csl` file path. Quarto supports many Zotero styles, which can be found at the [Zotero Style Repository](https://www.zotero.org/styles).
 
-<img src="/img/Examples/files_bib.png" width="200">
+<img src="/img/Examples/files_bib.png" width="400">
 
 ## 3. Add Content
 
 To add new pages to the wiki, simply create new plain text files (with `.qmd` extension) inside the `doc/` folder. The system will automatically recognize the files and add them to the sidebar. The sidebar reproduces the exact folder structure inside the `doc/` folder, so you can create drop-down menus simply by placing files inside sub-folders:
 
-<img src="/img/Examples/files_doc.png" width="200">
+<img src="/img/Examples/files_doc.png" width="400">
 
 All content files must be plain text file using the `.qmd` extension and must be written using Quarto Markdown syntax. For a detailed guide on native formatting, please see the [Quarto Markdown Guide](/doc/Examples/example1.qmd).
 
