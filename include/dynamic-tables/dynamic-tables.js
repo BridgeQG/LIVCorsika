@@ -165,8 +165,17 @@
       if (latexStrings.length > 0) {
         await MathRenderer.prepare(latexStrings);
       }
-      const source = this.container.nextElementSibling?.querySelector(":scope > .dynamic-table-citations");
+      const references = this.container.nextElementSibling;
+      const source = references?.querySelector(":scope > .dynamic-table-citations");
       const citations = new Map(Array.from(source?.children ?? [], node => [node.dataset.citationCell, node]));
+      if (source && references.hidden) {
+        this.container.addEventListener("click", event => {
+          const citation = event.target.closest('a[role="doc-biblioref"]');
+          if (!citation) return;
+          event.preventDefault();
+          citation._tippy?.show();
+        });
+      }
       source?.remove();
 
       let searchInput = null;

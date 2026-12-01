@@ -21,8 +21,11 @@ local DEFAULTS = {
     searchable = true,
     sortable   = true,
     per_page   = 15,
-    auto_type  = true
+    auto_type  = true,
+    show_biblio = "collapsed"
 }
+
+local BIBLIO_ATTRIBUTES = { expanded = " open", collapsed = "", hidden = " hidden" }
 
 local has_dynamic_table = false
 local has_table_math = false
@@ -161,7 +164,7 @@ local function render_citations(table_data, entries, meta, index)
     -- Quarto scans these links at page load. Tabulator moves the same nodes into cells.
     -- The raw HTML keeps this table's citations out of the main document's citeproc pass.
     return pandoc.RawBlock("html", table.concat({
-        '<details class="dynamic-table-refs quarto-appendix-contents">',
+        '<details class="dynamic-table-refs quarto-appendix-contents"' .. BIBLIO_ATTRIBUTES[table_data.show_biblio] .. '>',
         '<summary class="fw-semibold py-2">Table references</summary>',
         pandoc.write(pandoc.Pandoc({bibliography}), "html"),
         '<div class="dynamic-table-citations" hidden>',
@@ -282,10 +285,10 @@ end
 -- Creates default table configuration options
 local function default_table_options()
     return {
-        src        = nil,
-        searchable = tostring(DEFAULTS.searchable),
-        per_page   = tostring(DEFAULTS.per_page),
-        sortable   = tostring(DEFAULTS.sortable)
+        searchable  = DEFAULTS.searchable,
+        per_page    = DEFAULTS.per_page,
+        sortable    = DEFAULTS.sortable,
+        show_biblio = DEFAULTS.show_biblio
     }
 end
 
@@ -295,9 +298,15 @@ local function apply_table_option(opts, key, val)
     val = U.trim(val)
     if val == "" then return end
     if key == "src" then opts.src = val
-    elseif key == "searchable" then opts.searchable = val
-    elseif key == "per-page" then opts.per_page = val
-    elseif key == "sortable" then opts.sortable = val end
+    elseif key == "searchable" then opts.searchable = val ~= "false"
+    elseif key == "per-page" then opts.per_page = tonumber(val:match("^[+-]?%d+"))
+    elseif key == "sortable" then opts.sortable = val ~= "false"
+    elseif key == "show-biblio" then
+        if not BIBLIO_ATTRIBUTES[val] then
+            error(string.format("[%s] show-biblio must be 'expanded', 'collapsed', or 'hidden'", TAG), 0)
+        end
+        opts.show_biblio = val
+    end
 end
 
 -- Builds the HTML mount container and optional bibliography placeholder for a CSV table
@@ -359,9 +368,9 @@ local function render_table(opts, columns_meta)
         U.html_escape(pandoc.json.encode(headers)),
         U.html_escape(pandoc.json.encode(rows)),
         U.html_escape(pandoc.json.encode(final_columns_meta)),
-        U.html_escape(opts.searchable),
-        U.html_escape(opts.per_page),
-        U.html_escape(opts.sortable)
+        tostring(opts.searchable),
+        tostring(opts.per_page),
+        tostring(opts.sortable)
     )
 
     local table_block = pandoc.RawBlock("html", html)
@@ -385,7 +394,7 @@ local function render_table(opts, columns_meta)
     end
     if #keys == 0 then return table_block end
 
-    table.insert(table_bibliographies, {keys = keys, cells = cells})
+    table.insert(table_bibliographies, {keys = keys, cells = cells, show_biblio = opts.show_biblio})
     local marker = pandoc.Div({}, pandoc.Attr("", {}, {["dynamic-table-bibliography"] = tostring(#table_bibliographies)}))
     return {table_block, marker}
 end
