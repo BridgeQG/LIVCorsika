@@ -1,5 +1,5 @@
 ---
-title: CAPICLE Gamma LIV Webpage
+title: CAPICLE Gamma LIV
 ---
 
 Welcome to the CAPICLE Gamma LIV Webpage
