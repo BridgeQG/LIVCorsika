@@ -7,7 +7,7 @@ src: data/bounds.csv
 searchable: true
 sortable: true
 per-page: 15
-show-biblio: hidden
+show-biblio: collapsed
 col 0: string, dropdown
 col 1: string, dropdown
 col 2: string, dropdown
