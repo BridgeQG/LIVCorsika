@@ -49,7 +49,6 @@ Write `A --> B` to connect two steps or `A -- label --> B` to put text on the ar
 ```markdown
 ~~~ {#procedure .dynamic-diagram}
 layout: flow
-width: 600
 Collect data --> Check $\chi^2$ {shape="ellipse" color="#69adff"}
 Check $\chi^2$ -- $\chi^2 < 1$ --> Analyze results
 Check $\chi^2$ -- $\chi^2 \ge 1$ --> Review measurements
@@ -58,7 +57,6 @@ Check $\chi^2$ -- $\chi^2 \ge 1$ --> Review measurements
 
 ~~~ {#procedure .dynamic-diagram}
 layout: flow
-width: 600
 Collect data --> Check $\chi^2$ {shape="ellipse" color="#69adff"}
 Check $\chi^2$ -- $\chi^2 < 1$ --> Analyze results
 Check $\chi^2$ -- $\chi^2 \ge 1$ --> Review measurements
