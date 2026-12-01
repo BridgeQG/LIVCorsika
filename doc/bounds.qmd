@@ -1,5 +1,5 @@
 ---
-title: 'Bounds table'
+title: 'QED LIV Lower Bounds Table'
 ---
 
 ~~~ {.dynamic-table}
@@ -14,6 +14,7 @@ col 2: string, dropdown
 col 3: header=$\delta^{(0)}$, latexnum
 col 4: header=$E_\text{LIV}^{(1)}$, latexnum, units(Planck: 1, eV: 1.22e28, GeV: 1.22e19)
 col 5: header=$E_\text{LIV}^{(2)}$, latexnum, units(Planck: 1, eV: 1.22e28, GeV: 1.22e19)
-col 6: string, dropdown
-col 7: inspire
+col 6: number, dropdown
+col 7: string, dropdown
+col 8: inspire
 ~~~
