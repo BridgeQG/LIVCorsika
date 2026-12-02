@@ -1,0 +1,74 @@
+/*-- scss:defaults --*/
+
+// Dark canvas background; all neutral surfaces and borders derive from this
+$body-bg: #16181d;
+$body-color: #dee2e6;
+
+$body-secondary-color: rgba($body-color, 0.72);
+$body-secondary-bg: mix($body-color, $body-bg, 6%);
+$body-tertiary-color: rgba($body-color, 0.5);
+$body-tertiary-bg: mix($body-color, $body-bg, 11%);
+
+$headings-color: mix(#ffffff, $body-color, 35%);
+$border-color: mix($body-color, $body-bg, 15%);
+$border-color-translucent: rgba($body-color, 0.14);
+$btn-close-color: $body-color;
+
+$card-bg: $body-secondary-bg;
+$dropdown-bg: $body-secondary-bg;
+$input-bg: $body-bg;
+
+// Quarto chrome (sidebar, default navbar, and footer)
+$sidebar-bg: $body-secondary-bg;
+$sidebar-fg: $body-color;
+$sidebar-border-color: $border-color;
+
+$navbar-bg: $body-secondary-bg !default;
+$navbar-fg: $body-color !default;
+
+$footer-bg: $body-bg !default;
+$footer-fg: $body-secondary-color !default;
+
+/*-- scss:rules --*/
+
+// Clear light background gradients (e.g., Quartz)
+body {
+  background-image: none;
+}
+
+// Brighten dark link colors for dark-background contrast
+@if type-of($link-color) == "color" and lightness($link-color) < 55% {
+  $dark-link: mix(#ffffff, $link-color, 45%);
+  $dark-link-hover: mix(#ffffff, $link-color, 60%);
+
+  :root {
+    --bs-link-color: #{$dark-link};
+    --bs-link-color-rgb: #{red($dark-link)}, #{green($dark-link)}, #{blue($dark-link)};
+    --bs-link-hover-color: #{$dark-link-hover};
+    --bs-link-hover-color-rgb: #{red($dark-link-hover)}, #{green($dark-link-hover)}, #{blue($dark-link-hover)};
+  }
+
+  a:not(.btn):not(.nav-link):not(.navbar-brand):not(.dropdown-item):not(.page-link) {
+    color: var(--bs-link-color);
+
+    &:hover {
+      color: var(--bs-link-hover-color);
+    }
+  }
+}
+
+// Brighten dark inline code colors while preserving the theme's hue
+@if type-of($code-color) == "color" and lightness($code-color) < 65% {
+  $dark-code: mix(#ffffff, $code-color, 55%);
+
+  :root {
+    --bs-code-color: #{$dark-code};
+  }
+
+  code:not(.sourceCode),
+  p code:not(.sourceCode),
+  li code:not(.sourceCode),
+  td code:not(.sourceCode) {
+    color: var(--bs-code-color);
+  }
+}
