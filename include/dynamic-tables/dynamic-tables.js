@@ -50,8 +50,17 @@
   // Header controls composed with the column's display formatter.
   const ColumnFeatures = {
     dropdown: (colDef, colCfg, ctx) => {
-      const rawValues = [...new Set(ctx.rows.map(r => r[colCfg.field]).filter(v => v !== null && v !== undefined && v !== ""))].sort();
-      const options = [{ label: "All", value: "" }, ...rawValues.map(v => ({ label: v, value: v }))];
+      const rawValues = [...new Set(ctx.rows.map(row => row[colCfg.field]).filter(Boolean))];
+      const options = [{ label: "All", value: "" }];
+      if (Array.isArray(colCfg.dropdown)) {
+        const accepted = colCfg.dropdown.map(choice => new Set(choice.values));
+        const valuesByCell = new Map(rawValues.map(value => [value, value.split(",").map(item => item.trim())]));
+        options.push(...colCfg.dropdown.map(({ label }, index) => ({ label, value: String(index) })));
+        colDef.headerFilterFunc = (selected, value) =>
+          selected === "" || (valuesByCell.get(value)?.some(item => accepted[selected].has(item)) ?? false);
+      } else {
+        options.push(...rawValues.sort().map(value => ({ label: value, value })));
+      }
       colDef.headerFilter = (cell, onRendered, success) => createSelectMenu(options, success);
     },
 

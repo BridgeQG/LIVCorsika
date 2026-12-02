@@ -253,7 +253,28 @@ local function auto_detect_column_type(rows, col_index)
     return has_numeric and "number" or "string"
 end
 
--- Parses per-column directives (header, unit conversions, formatting tags)
+-- Parses named dropdown choices and their alternative match values
+local function parse_dropdown_choices(body, line)
+    local choices = {}
+    local function invalid()
+        error(string.format("[%s] Expected dropdown(Label: value | alternative, ...) in '%s'", TAG, line), 0)
+    end
+    for choice in (body .. ","):gmatch("(.-),") do
+        local label, raw_values = choice:match("^(.-):(.*)$")
+        label = U.trim(label)
+        if label == "" then invalid() end
+        local values = {}
+        for raw in (raw_values .. "|"):gmatch("(.-)|") do
+            local value = U.trim(raw)
+            if value == "" then invalid() end
+            values[#values + 1] = value
+        end
+        choices[#choices + 1] = { label = label, values = values }
+    end
+    return choices
+end
+
+-- Parses per-column directives (header, unit conversions, dropdown choices, and formatting tags)
 local function parse_column_rule(line)
     local col_idx = tonumber(line:match("^col%a*%s+(%d+)"))
     if not col_idx then return nil end
@@ -288,6 +309,15 @@ local function parse_column_rule(line)
         body = body:gsub("units%((.-)%)", "")
     end
 
+    local dropdown_start, dropdown_end, dropdown = body:find("%f[%w]dropdown%s*(%b())")
+    if dropdown then
+        rule.dropdown = parse_dropdown_choices(dropdown:sub(2, -2), line)
+        body = body:sub(1, dropdown_start - 1) .. body:sub(dropdown_end + 1)
+    end
+    if body:find("%f[%w]dropdown%s*%(") then
+        error(string.format("[%s] Invalid dropdown configuration in '%s'", TAG, line), 0)
+    end
+
     for tag in body:gmatch("[^,]+") do
         tag = U.trim(tag)
         if tag == "unsortable" then
@@ -295,7 +325,7 @@ local function parse_column_rule(line)
         elseif tag == "sortable" then
             rule.sortable = true
         elseif tag == "dropdown" then
-            rule.dropdown = true
+            rule.dropdown = rule.dropdown or true
         elseif tag == "string" then
             rule.type = "string"
         elseif tag == "number" then

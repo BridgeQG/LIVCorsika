@@ -40,7 +40,9 @@ Individual columns are configured with `col N:`, using a 0-based index (`col 0:`
 - `number` / `string`: Enforces numeric or alphabetical sorting instead of auto-detection (empty cells always sort to the bottom). Numeric columns automatically format extreme magnitudes ($\vert{}x\vert{} < 10^{-3}$ or $\vert{}x\vert{} \ge 10^4$) in exponential notation.
 - `sortable` / `unsortable`: Overrides the global `sortable` setting for that column.
 - `latex`: Renders any LaTeX math syntax (`$ ... $`, `$$ ... $$`, `\( ... \)`, or `\[ ... \]`) in both the column header and cell text via MathJax or KaTeX.
-- `dropdown`: Adds a filter menu in the column header populated with all unique values in that column.
+- `dropdown` adds a filter menu to the column header. By default, it builds the menu from the distinct values in the column and matches each choice against the whole cell. To name your own choices, write `dropdown(Label: value, Other label: first | second)`. Separate choices with commas and alternative matches with `|`. With named choices, the filter checks each comma-separated value in a cell and includes the row if any value matches the selected choice.
+
+For example, write `col 1: dropdown(Positive: +, Negative: -, Either sign: + | -)` for a Sign column. In the CSV, write `+` or `-` for a bound that applies to one sign, and `"+, -"` for a bound that applies to both. The shared bound stays in one row and appears under either sign filter.
 
 ```markdown
 ~~~ {.dynamic-table}
