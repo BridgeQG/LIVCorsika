@@ -10,9 +10,10 @@ website:
       dark: img/logo/logo_white.png
     left:
       - text: "Meetings"
-        href: meetings.qmd
+        href: doc/meetings.qmd
       - text: "Materials"
-        href: materials.qmd
+        href: doc/materials.qmd
+    right:
       - text: "Examples"
         menu:
           - href: doc/Examples/example1.qmd
@@ -20,7 +21,6 @@ website:
           - href: doc/Examples/example3.qmd
           - href: doc/Examples/example4.qmd
           - href: doc/Examples/example5.qmd
-    right:
       - text: "About"
         href: about.qmd
       - icon: github
