@@ -5,109 +5,7 @@
 local U = {}
 
 U._file_cache = {}
-U._math_injected = setmetatable({}, { __mode = "k" })
-
-local MATH_RENDERER_SCRIPT = [[
-<script>
-window.MathRenderer = window.MathRenderer || {
-  cache: new Map(),
-  readyPromise: null,
-  queue: Promise.resolve(),
-
-  normalize(str) {
-    if (str === null || str === undefined || str === "") return "";
-    return String(str)
-      .replace(/(^|[^\\])\$\$([\s\S]+?)\$\$/g, "$1\\[$2\\]")
-      .replace(/(^|[^\\])\$([^$\n]+?)\$/g, "$1\\($2\\)");
-  },
-
-  waitForEngine() {
-    if (this.readyPromise) return this.readyPromise;
-    const hasMathScript = Boolean(
-      window.MathJax ||
-      typeof renderMathInElement === "function" ||
-      document.querySelector('script[src*="mathjax" i], script[src*="katex" i]')
-    );
-    if (!hasMathScript) return (this.readyPromise = Promise.resolve("none"));
-
-    this.readyPromise = new Promise((resolve) => {
-      let attempts = 0;
-      const check = () => {
-        if (window.MathJax?.startup?.promise) {
-          window.MathJax.startup.promise.then(() => resolve("mathjax")).catch(() => resolve("none"));
-        } else if (typeof window.MathJax?.typesetPromise === "function") {
-          resolve("mathjax");
-        } else if (typeof renderMathInElement === "function") {
-          resolve("katex");
-        } else if (attempts++ > 150) {
-          resolve("none");
-        } else {
-          setTimeout(check, 20);
-        }
-      };
-      check();
-    });
-    return this.readyPromise;
-  },
-
-  prepare(strings) {
-    this.queue = this.queue.then(() => this._renderBatch(strings));
-    return this.queue;
-  },
-
-  async _renderBatch(strings) {
-    const normalized = strings
-      .filter((s) => s !== null && s !== undefined && s !== "")
-      .map((s) => this.normalize(s));
-    const uncached = [...new Set(normalized)].filter((s) => !this.cache.has(s));
-    if (uncached.length === 0) return;
-
-    const engine = await this.waitForEngine();
-    if (engine === "none") {
-      uncached.forEach((s) => this.cache.set(s, s));
-      return;
-    }
-
-    const sandbox = document.createElement("div");
-    sandbox.style.cssText = "position:absolute;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none;";
-    const fragment = document.createDocumentFragment();
-    const items = uncached.map((str) => {
-      const span = document.createElement("span");
-      span.textContent = str;
-      fragment.appendChild(span);
-      return { str, span };
-    });
-    sandbox.appendChild(fragment);
-    document.body.appendChild(sandbox);
-
-    try {
-      if (engine === "mathjax") {
-        await window.MathJax.typesetPromise([sandbox]);
-      } else if (engine === "katex") {
-        items.forEach(({ span }) => {
-          renderMathInElement(span, {
-            delimiters: [
-              { left: "$$", right: "$$", display: true },
-              { left: "\\(", right: "\\)", inline: true },
-              { left: "\\[", right: "\\]", display: true },
-              { left: "$", right: "$", inline: true }
-            ],
-            throwOnError: false
-          });
-        });
-      }
-      items.forEach(({ str, span }) => this.cache.set(str, span.innerHTML));
-    } finally {
-      sandbox.remove();
-    }
-  },
-
-  get(str) {
-    const norm = this.normalize(str);
-    return norm === "" ? "" : (this.cache.get(norm) ?? norm);
-  }
-};
-</script>]]
+U._math_enabled = setmetatable({}, { __mode = "k" })
 
 -- Resolves the directory of the calling feature filter
 local function resolve_caller_dir(explicit_dir)
@@ -213,21 +111,41 @@ function U.inject_after_body(doc, html)
     U.inject_html(doc, "after-body", html)
 end
 
--- Enables Quarto math rendering and injects shared MathRenderer once per document
+-- Enables Quarto's math renderer when widget labels contain math
 function U.ensure_quarto_math(doc)
-    if U._math_injected[doc] then return end
-    U._math_injected[doc] = true
+    if U._math_enabled[doc] then return end
+    U._math_enabled[doc] = true
 
     table.insert(doc.blocks, pandoc.Plain({
         pandoc.Span({ pandoc.Math("InlineMath", "") }, pandoc.Attr("", {}, { style = "display:none;" }))
     }))
-    U.inject_after_body(doc, MATH_RENDERER_SCRIPT)
+end
+
+-- Registers the browser utilities once for widgets that use them
+local function inject_shared_utils(doc, dir)
+    local script = dir .. "../shared-utils.js"
+    if quarto and quarto.doc then
+        if not quarto.doc.is_format("html") then return end
+        if not pandoc.path.is_absolute(script) then
+            script = pandoc.path.join({ pandoc.system.get_working_directory(), script })
+        end
+        quarto.doc.add_html_dependency({
+            name = "scientificwiki-shared-utils",
+            version = "1.0.0",
+            scripts = { pandoc.path.normalize(script) }
+        })
+    elseif not doc.meta["scientificwiki-shared-utils"] then
+        doc.meta["scientificwiki-shared-utils"] = true
+        U.inject_after_body(doc, "<script>\n" .. U.read_asset(script, "shared-utils.js") .. "\n</script>")
+    end
 end
 
 -- Injects a widget's co-located <name>.css (in-header) and/or <name>.js (after-body)
 function U.inject_widget(doc, name, script_dir, opts)
     opts = opts or {}
     local dir = resolve_caller_dir(script_dir)
+    if opts.shared then inject_shared_utils(doc, dir) end
+
     local css_path = dir .. name .. ".css"
     local js_path  = dir .. name .. ".js"
 

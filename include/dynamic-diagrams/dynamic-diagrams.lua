@@ -20,6 +20,7 @@ local STYLE_NAME = "[%w_][%w_%-]*"
 local SIZES = { uniform = true, outgoing = true, incoming = true, total = true, net = true }
 local OPTIONS = { source = true, layout = true, direction = true, size = true, width = true, height = true, highlight = true }
 local ASSETS = {
+    shared = true,
     body_prefix = [[
 <script src="https://cdn.jsdelivr.net/npm/@antv/x6@3.1.5/dist/x6.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@antv/layout@2.0.0/dist/index.min.js"></script>]]

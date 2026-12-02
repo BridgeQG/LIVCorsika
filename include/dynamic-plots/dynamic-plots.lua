@@ -470,6 +470,7 @@ local function render_plot_canvas(el)
     local legend_opt = parse_bool(kv.legend, "legend", context)
     if legend_opt == nil then legend_opt = DEFAULTS.legend end
 
+    local width = parse_int(kv.width, "width", DEFAULTS.min_dimension, context)
     local cfg = {
         curves = curves,
         context = context,
@@ -483,7 +484,6 @@ local function render_plot_canvas(el)
         xrange = parse_range(kv.xrange, "xrange", context),
         yrange = parse_range(kv.yrange, "yrange", context),
         zrange = parse_range(kv.zrange, "zrange", context),
-        width  = parse_int(kv.width, "width", DEFAULTS.min_dimension, context),
         height = parse_int(kv.height, "height", DEFAULTS.min_dimension, context) or DEFAULTS.height,
         legend = legend_opt
     }
@@ -492,7 +492,8 @@ local function render_plot_canvas(el)
     table.insert(plot_configs, cfg)
 
     local id_attr = (id ~= "") and string.format(' id="%s"', U.html_escape(id)) or ""
-    return pandoc.RawBlock("html", string.format('<div%s class="dynamic-plot-wrap" data-plot-idx="%d"></div>', id_attr, idx))
+    local width_attr = width and string.format(' style="width:%.0fpx"', width) or ""
+    return pandoc.RawBlock("html", string.format('<div%s%s class="dynamic-plot-wrap" data-plot-idx="%d"></div>', id_attr, width_attr, idx))
 end
 
 -- Checks structural relationships between curves and plots before publishing the page.
@@ -571,7 +572,7 @@ function Pandoc(doc)
         }
         local json = pandoc.json.encode(payload):gsub("<", "\\u003c")
         U.inject_after_body(doc, '<script type="application/json" class="dynamic-plot-data">' .. json .. '</script>')
-        U.inject_widget(doc, "dynamic-plots", SCRIPT_DIR)
+        U.inject_widget(doc, "dynamic-plots", SCRIPT_DIR, { shared = true })
     end
     reset_state()
     return doc
