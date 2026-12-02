@@ -1,9 +1,11 @@
 # LIVCorsika
 
+The main page is [https://bridgeqg.github.io/LIVCorsika/](https://bridgeqg.github.io/LIVCorsika/).
+
 ## Meetings
 
-- Regular meetings take place **once a month on Fridays at 11:00 CET**.
-- Zoom: **[Join meeting](NEW_ZOOM_LINK_HERE)**
+- Regular meetings take place **once a month on Fridays at 11:30 CET**. To check the specific calendar go to the [Indico page](https://indico.uniri.hr/category/0/calendar).
+- Zoom: It is send by email before the meeting.
 
 ## Repository
 
@@ -16,16 +18,15 @@ To start your implementation please create a branch from dev_1.1 and LIV!
 
 ## Shared Documentation and Slides
 
-Shared materials are available in the following Google Drive folder:
+See the **[Materials](doc/materials.qmd)** section, to find
 
-- **[LIVCorsika Shared Materials](https://drive.google.com/drive/u/1/folders/1loBcT0tWCE-CdBQr-jUOes_Aon-CWOmt)**
-See md file inside folder "doc/info". 
-The folder contains:
 - Slides presenting the different models.
-- Useful reference documents and scientific papers, including the CORSIKA paper.
+- Relevant and useful scientific papers, including the CORSIKA paper.
 - Additional documentation and materials relevant to the LIVCorsika activities.
 
 Please use this folder to access and share relevant presentations, documentation, and references.
+
+The documents are actually stored in the **[LIVCorsika Google Drive](https://drive.google.com/drive/u/1/folders/1loBcT0tWCE-CdBQr-jUOes_Aon-CWOmt)**, to which here we point to. 
 
 ## Mailing List
 
@@ -47,6 +48,6 @@ Please use this folder to access and share relevant presentations, documentation
 | 18* | caterina.trimarelli@gssi.it (C8) | |
 | 19* | rodrigo.sasse1@uel.br (C8) | |
 
-## Corsika Weekly Meeting
+## CORSIKA Weekly Meeting
 
 - The weekly meeting takes place **every Thursday at 17:00 (5:00 PM)**.

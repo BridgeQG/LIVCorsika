@@ -1,0 +1,6 @@
+---
+title: Meetings
+---
+
+- 13/11/2026: [Indico](https://indico.uniri.hr/event/13/)
+- 04/12/2026: [Indico](https://indico.uniri.hr/event/14/)
