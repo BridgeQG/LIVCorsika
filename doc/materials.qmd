@@ -14,5 +14,5 @@ title: Materials
 # Papers
 
 - [CORSIKA 8](https://drive.google.com/file/d/1poXckb47lYQw_t5gwdJSq5lnc-Taxh_L/view) [@Alameddine:2026cdo]
-- Papers [@Rubtsov:2013wwa] [@Martynenko:2026yau] [Martynenko:2024rhj]
+- Papers [@Rubtsov:2013wwa] [@Martynenko:2026yau] [@Martynenko:2024rhj]
 - Toya papers [@HUBBELL20041] [@RevModPhys.46.815]

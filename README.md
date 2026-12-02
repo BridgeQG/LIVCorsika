@@ -1,4 +1,4 @@
-# LIVCorsika
+## Webpage
 
 The main page is [https://bridgeqg.github.io/LIVCorsika/](https://bridgeqg.github.io/LIVCorsika/).
 
