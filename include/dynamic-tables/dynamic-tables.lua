@@ -515,6 +515,7 @@ function Pandoc(doc)
             U.ensure_quarto_math(doc)
         end
         U.inject_widget(doc, "dynamic-tables", SCRIPT_DIR, {
+            shared = true,
             head = '<link rel="stylesheet" href="https://unpkg.com/tabulator-tables@5.5.2/dist/css/tabulator.min.css">',
             body_prefix = '<script src="https://unpkg.com/tabulator-tables@5.5.2/dist/js/tabulator.min.js"></script>'
         })

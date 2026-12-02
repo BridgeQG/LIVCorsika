@@ -3,7 +3,7 @@
   justify-self: center;
   font-size: 0.9em;
   width: fit-content;
-  max-width: 80vw;
+  max-width: 100%;
 }
 
 .tabulator {
