@@ -6,7 +6,7 @@ Standard Markdown tables, as shown in the [Quarto Markdown Guide](/doc/Examples/
 
 # Quick One-Line Insertion
 
-Use one record per line in the CSV, including the header. Enclose fields that contain commas in double quotes.
+Start the CSV with a header row. Give every row the same number of fields as the header, leaving a field empty when its value is missing. Enclose a field in straight double quotes if it contains a comma, a line break, or a double quote. Write a literal double quote inside a quoted field as `""`. Spaces around fields are allowed, as in `a, "b,c", d`.
 
 To render a CSV file with default interactive settings, write a standalone paragraph starting with `!dynamic-table:` followed by the file path:
 

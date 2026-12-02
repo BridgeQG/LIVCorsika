@@ -174,37 +174,70 @@ local function render_citations(table_data, entries, meta, index)
     }, "\n"))
 end
 
--- Parses one CSV record per line, supporting quoted fields and escaped quotes
-local function parse_csv_line(line)
-    local res, pos, len = {}, 1, #line
-    while pos <= len do
-        if line:sub(pos, pos) == '"' then
-            local val = ""
-            pos = pos + 1
-            while pos <= len do
-                local c = line:sub(pos, pos)
-                if c == '"' then
-                    if line:sub(pos + 1, pos + 1) == '"' then val = val .. '"'; pos = pos + 2
-                    else pos = pos + 1; break end
-                else val = val .. c; pos = pos + 1 end
-            end
-            table.insert(res, U.trim(val))
-            if line:sub(pos, pos) == ',' then pos = pos + 1 end
-        else
-            local comma_pos = line:find(",", pos)
-            if not comma_pos then
-                table.insert(res, U.trim(line:sub(pos)))
-                break
+-- Reports a malformed CSV record at its source line
+local function csv_error(src, line, message)
+    error(string.format("[%s] %s:%d: %s", TAG, src, line, message), 0)
+end
+
+-- Yields CSV records and their starting lines, including multiline quoted fields
+local function csv_records(file, src)
+    local lines = file:lines()
+    local line_number = 0
+    local function read_line()
+        local line = lines()
+        if line == nil then return end
+        line_number = line_number + 1
+        return (line:gsub("\r$", ""))
+    end
+
+    local function read_quoted_field(line, pos)
+        local chunks, start_line = {}, line_number
+        while true do
+            local quote = line:find('"', pos, true)
+            if not quote then
+                chunks[#chunks + 1] = line:sub(pos) .. "\n"
+                line = read_line()
+                if not line then csv_error(src, start_line, "unterminated quoted field") end
+                pos = 1
+            elseif line:sub(quote + 1, quote + 1) == '"' then
+                chunks[#chunks + 1] = line:sub(pos, quote)
+                pos = quote + 2
             else
-                table.insert(res, U.trim(line:sub(pos, comma_pos - 1)))
-                pos = comma_pos + 1
+                chunks[#chunks + 1] = line:sub(pos, quote - 1)
+                pos = line:match("^[ \t]*()", quote + 1)
+                if pos <= #line and line:sub(pos, pos) ~= "," then
+                    csv_error(src, line_number, "expected a comma or end of record after the closing quote")
+                end
+                return table.concat(chunks), line, pos
             end
         end
     end
-    if line:sub(-1) == "," then
-        table.insert(res, "")
+
+    return function()
+        local line
+        repeat line = read_line() until not line or line:match("%S")
+        if not line then return end
+
+        local fields, pos, start_line = {}, 1, line_number
+        while true do
+            local value
+            local quoted_start = line:match('^[ \t]*"()', pos)
+            if quoted_start then
+                value, line, pos = read_quoted_field(line, quoted_start)
+            else
+                local comma = line:find(",", pos, true) or #line + 1
+                value = line:sub(pos, comma - 1)
+                if value:find('"', 1, true) then
+                    csv_error(src, line_number, "unexpected double quote in an unquoted field")
+                end
+                value = U.trim(value)
+                pos = comma
+            end
+            fields[#fields + 1] = value
+            if pos > #line then return fields, start_line end
+            pos = pos + 1
+        end
     end
-    return res
 end
 
 -- Infers numeric vs string column type from non-empty cell values
@@ -311,34 +344,28 @@ end
 
 -- Builds the HTML mount container and optional bibliography placeholder for a CSV table
 local function render_table(opts, columns_meta)
-    local file = U.open_data_file(opts.src, SCRIPT_DIR)
+    local file <close> = U.open_data_file(opts.src, SCRIPT_DIR)
     if not file then
         error(string.format("[%s] Error: Cannot open CSV file at '%s'. Check file path.", TAG, opts.src))
     end
 
-    local lines = {}
-    for line in file:lines() do
-        line = line:gsub("\r$", "")
-        if line:match("%S") then table.insert(lines, line) end
-    end
-    file:close()
-    if #lines == 0 then return nil end
-
-    has_dynamic_table = true
-
-    local raw_headers = parse_csv_line(lines[1])
-    local headers = {}
-    for _, h in ipairs(raw_headers) do table.insert(headers, U.trim(h)) end
+    local records = csv_records(file, opts.src)
+    local headers = records()
+    if not headers then return nil end
 
     local rows = {}
-    for i = 2, #lines do
-        local raw_row = parse_csv_line(lines[i])
-        local row_obj = {id = i - 2}
-        for j = 1, #headers do
-            row_obj["col_" .. tostring(j - 1)] = U.trim(raw_row[j] or "")
+    for fields, line in records do
+        if #fields ~= #headers then
+            csv_error(opts.src, line, string.format("expected %d fields from the header, found %d", #headers, #fields))
         end
-        table.insert(rows, row_obj)
+        local row = {id = #rows}
+        for j, value in ipairs(fields) do
+            row["col_" .. tostring(j - 1)] = value
+        end
+        rows[#rows + 1] = row
     end
+
+    has_dynamic_table = true
 
     local meta_by_index = {}
     for _, m in ipairs(columns_meta or {}) do meta_by_index[m.index] = m end

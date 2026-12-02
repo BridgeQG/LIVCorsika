@@ -26,7 +26,7 @@
   overflow: visible !important;
 }
 .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-title {
-  white-space: normal;
+  white-space: pre-wrap;
   overflow-wrap: break-word;
 }
 .tabulator .tabulator-header .tabulator-col.tabulator-sortable:hover {
@@ -81,7 +81,7 @@
 }
 .tabulator-row .tabulator-cell {
   border-right-color: var(--bs-border-color) !important;
-  white-space: normal;
+  white-space: pre-wrap;
   overflow-wrap: break-word;
 }
 
