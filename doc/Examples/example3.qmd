@@ -6,7 +6,7 @@ Standard Markdown tables, as shown in the [Quarto Markdown Guide](/doc/Examples/
 
 # Quick One-Line Insertion
 
-Use one record per line in the CSV, including the header. Enclose fields that contain commas in double quotes.
+Start the CSV with a header row. Give every row the same number of fields as the header, leaving a field empty when its value is missing. Enclose a field in straight double quotes if it contains a comma, a line break, or a double quote. Write a literal double quote inside a quoted field as `""`. Spaces around fields are allowed, as in `a, "b,c", d`.
 
 To render a CSV file with default interactive settings, write a standalone paragraph starting with `!dynamic-table:` followed by the file path:
 
@@ -40,7 +40,7 @@ Individual columns are configured with `col N:`, using a 0-based index (`col 0:`
 - `number` / `string`: Enforces numeric or alphabetical sorting instead of auto-detection (empty cells always sort to the bottom). Numeric columns automatically format extreme magnitudes ($\vert{}x\vert{} < 10^{-3}$ or $\vert{}x\vert{} \ge 10^4$) in exponential notation.
 - `sortable` / `unsortable`: Overrides the global `sortable` setting for that column.
 - `latex`: Renders any LaTeX math syntax (`$ ... $`, `$$ ... $$`, `\( ... \)`, or `\[ ... \]`) in both the column header and cell text via MathJax or KaTeX.
-- `dropdown`: Adds a filter menu in the column header populated with all unique values in that column.
+- `dropdown` adds a filter menu to the column header. By default, it builds the menu from the distinct values in the column and matches each choice against the whole cell. To name your own choices, write `dropdown(Label: value, Other label: first | second)`. Separate choices with commas and alternative matches with `|`. With named choices, the filter checks each comma-separated value in a cell and includes the row if any value matches the selected choice.
 
 ```markdown
 ~~~ {.dynamic-table}
