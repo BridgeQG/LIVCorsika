@@ -4,49 +4,56 @@
     "href": "index.html",
     "title": "LIVCorsika",
     "section": "",
-    "text": "The main page is https://bridgeqg.github.io/LIVCorsika/.\n\n\n\nRegular meetings take place once a month on Fridays at 11:30 CET. To check the specific calendar go to the Indico page.\nZoom: It is send by email before the meeting.\n\n\n\n\n\nCORSIKA 8 GitLab repository: https://gitlab.iap.kit.edu/AirShowerPhysics/corsika\nPlease follow the instructions provided in the repository to install and run standard shower simulations.\n\nTo start your implementation please create a branch from dev_1.1 and LIV!\n\n\n\nSee the Materials section, to find\n\nSlides presenting the different models.\nRelevant and useful scientific papers, including the CORSIKA paper.\nAdditional documentation and materials relevant to the LIVCorsika activities.\n\nPlease use this folder to access and share relevant presentations, documentation, and references.\nThe documents are actually stored in the LIVCorsika Google Drive, to which here we point to.\n\n\n\n\nEmail: livcorsika@lists.infn.it\n\n\n\n\n\nAccess is restricted to the members listed below.\nInvitation link: Join CORSIKA 8 Element Matrix\n\n\n\n\n\n\n#\nEmail\nGitLab Username\n\n\n\n\n4*\ndorota.sobczynska@uni.lodz.pl (C8)\ndorota_sobczynska\n\n\n10\ngrzegorz.borkowski@edu.uni.lodz.pl\n\n\n\n11*\npiotr.witczak@edu.uni.lodz.pl (C8)\n\n\n\n17*\ntomislav.terzic@gmail.com (C8)\n\n\n\n18*\ncaterina.trimarelli@gssi.it (C8)\n\n\n\n19*\nrodrigo.sasse1@uel.br (C8)\n\n\n\n\n\n\n\n\n\nThe weekly meeting takes place every Thursday at 17:00 (5:00 PM)."
+    "text": "The main page is https://bridgeqg.github.io/LIVCorsika/."
+  },
+  {
+    "objectID": "index.html#webpage",
+    "href": "index.html#webpage",
+    "title": "LIVCorsika",
+    "section": "",
+    "text": "The main page is https://bridgeqg.github.io/LIVCorsika/."
   },
   {
     "objectID": "index.html#meetings",
     "href": "index.html#meetings",
     "title": "LIVCorsika",
-    "section": "",
-    "text": "Regular meetings take place once a month on Fridays at 11:30 CET. To check the specific calendar go to the Indico page.\nZoom: It is send by email before the meeting."
+    "section": "Meetings",
+    "text": "Meetings\n\nRegular meetings take place once a month on Fridays at 11:30 CET. To check the specific calendar go to the Indico page.\nZoom: It is send by email before the meeting."
   },
   {
     "objectID": "index.html#repository",
     "href": "index.html#repository",
     "title": "LIVCorsika",
-    "section": "",
-    "text": "CORSIKA 8 GitLab repository: https://gitlab.iap.kit.edu/AirShowerPhysics/corsika\nPlease follow the instructions provided in the repository to install and run standard shower simulations.\n\nTo start your implementation please create a branch from dev_1.1 and LIV!"
+    "section": "Repository",
+    "text": "Repository\n\nCORSIKA 8 GitLab repository: https://gitlab.iap.kit.edu/AirShowerPhysics/corsika\nPlease follow the instructions provided in the repository to install and run standard shower simulations.\n\nTo start your implementation please create a branch from dev_1.1 and LIV!"
   },
   {
     "objectID": "index.html#shared-documentation-and-slides",
     "href": "index.html#shared-documentation-and-slides",
     "title": "LIVCorsika",
-    "section": "",
-    "text": "See the Materials section, to find\n\nSlides presenting the different models.\nRelevant and useful scientific papers, including the CORSIKA paper.\nAdditional documentation and materials relevant to the LIVCorsika activities.\n\nPlease use this folder to access and share relevant presentations, documentation, and references.\nThe documents are actually stored in the LIVCorsika Google Drive, to which here we point to."
+    "section": "Shared Documentation and Slides",
+    "text": "Shared Documentation and Slides\nSee the Materials section, to find\n\nSlides presenting the different models.\nRelevant and useful scientific papers, including the CORSIKA paper.\nAdditional documentation and materials relevant to the LIVCorsika activities.\n\nPlease use this folder to access and share relevant presentations, documentation, and references.\nThe documents are actually stored in the LIVCorsika Google Drive, to which here we point to."
   },
   {
     "objectID": "index.html#mailing-list",
     "href": "index.html#mailing-list",
     "title": "LIVCorsika",
-    "section": "",
-    "text": "Email: livcorsika@lists.infn.it"
+    "section": "Mailing List",
+    "text": "Mailing List\n\nEmail: livcorsika@lists.infn.it"
   },
   {
     "objectID": "index.html#element-corsika-8",
     "href": "index.html#element-corsika-8",
     "title": "LIVCorsika",
-    "section": "",
-    "text": "Access is restricted to the members listed below.\nInvitation link: Join CORSIKA 8 Element Matrix\n\n\n\n\n\n\n#\nEmail\nGitLab Username\n\n\n\n\n4*\ndorota.sobczynska@uni.lodz.pl (C8)\ndorota_sobczynska\n\n\n10\ngrzegorz.borkowski@edu.uni.lodz.pl\n\n\n\n11*\npiotr.witczak@edu.uni.lodz.pl (C8)\n\n\n\n17*\ntomislav.terzic@gmail.com (C8)\n\n\n\n18*\ncaterina.trimarelli@gssi.it (C8)\n\n\n\n19*\nrodrigo.sasse1@uel.br (C8)"
+    "section": "Element (CORSIKA 8)",
+    "text": "Element (CORSIKA 8)\n\nAccess is restricted to the members listed below.\nInvitation link: Join CORSIKA 8 Element Matrix\n\n\nMembers (to be updated)\n\n\n\n#\nEmail\nGitLab Username\n\n\n\n\n4*\ndorota.sobczynska@uni.lodz.pl (C8)\ndorota_sobczynska\n\n\n10\ngrzegorz.borkowski@edu.uni.lodz.pl\n\n\n\n11*\npiotr.witczak@edu.uni.lodz.pl (C8)\n\n\n\n17*\ntomislav.terzic@gmail.com (C8)\n\n\n\n18*\ncaterina.trimarelli@gssi.it (C8)\n\n\n\n19*\nrodrigo.sasse1@uel.br (C8)"
   },
   {
     "objectID": "index.html#corsika-weekly-meeting",
     "href": "index.html#corsika-weekly-meeting",
     "title": "LIVCorsika",
-    "section": "",
-    "text": "The weekly meeting takes place every Thursday at 17:00 (5:00 PM)."
+    "section": "CORSIKA Weekly Meeting",
+    "text": "CORSIKA Weekly Meeting\n\nThe weekly meeting takes place every Thursday at 17:00 (5:00 PM)."
   },
   {
     "objectID": "doc/Examples/example3.html",
@@ -109,7 +116,7 @@
     "href": "doc/materials.html",
     "title": "Materials",
     "section": "",
-    "text": "Meeting recordings\n\nPending…\n\n\n\nSlides\n\nZaragoza group model\nIarly et al. Bethe-Heitler proposal\n\n\n\nPapers\n\nCORSIKA 8 [1]\nPapers [2] [3] [Martynenko:2024rhj]\nToya papers [4] [5]\n\n\n\n\n\n\n\nReferences\n\n[1] Alameddine J-M et al 2026 CORSIKA 8: A general framework for particle cascade simulations Astropart. Phys. 182 103265\n\n\n[2] Rubtsov G, Satunin P and Sibiryakov S 2014 Prospective constraints on Lorentz violation from ultrahigh-energy photon detection Phys. Rev. D 89 123011\n\n\n[3] Martynenko N S, Rubtsov G I, Satunin P S, Sharofeev A K and Troitsky S V 2026 Constraining Lorentz invariance violation from the depth of air-shower maximum\n\n\n[4] Anon 2004 Cross section data for electron–positron pair production by photons: A status report Nuclear Instruments and Methods in Physics Research Section B: Beam Interactions with Materials and Atoms 213 1–9\n\n\n[5] Tsai Y-S 1974 Pair production and bremsstrahlung of charged leptons Rev. Mod. Phys. 46 815–51"
+    "text": "Meeting recordings\n\nPending…\n\n\n\nSlides\n\nZaragoza group model\nIarly et al. Bethe-Heitler proposal\n\n\n\nPapers\n\nCORSIKA 8 [1]\nPapers [2] [3] [4]\nToya papers [5] [6]\n\n\n\n\n\n\n\nReferences\n\n[1] Alameddine J-M et al 2026 CORSIKA 8: A general framework for particle cascade simulations Astropart. Phys. 182 103265\n\n\n[2] Rubtsov G, Satunin P and Sibiryakov S 2014 Prospective constraints on Lorentz violation from ultrahigh-energy photon detection Phys. Rev. D 89 123011\n\n\n[3] Martynenko N S, Rubtsov G I, Satunin P S, Sharofeev A K and Troitsky S V 2026 Constraining Lorentz invariance violation from the depth of air-shower maximum\n\n\n[4] Martynenko N S, Rubtsov G I, Satunin P S, Sharofeev A K and Troitsky S V 2025 Hypothetical Lorentz invariance violation and the muon content of extensive air showers Phys. Rev. D 111 063010\n\n\n[5] Anon 2004 Cross section data for electron–positron pair production by photons: A status report Nuclear Instruments and Methods in Physics Research Section B: Beam Interactions with Materials and Atoms 213 1–9\n\n\n[6] Tsai Y-S 1974 Pair production and bremsstrahlung of charged leptons Rev. Mod. Phys. 46 815–51"
   },
   {
     "objectID": "about.html",
