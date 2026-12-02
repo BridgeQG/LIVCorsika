@@ -42,8 +42,6 @@ Individual columns are configured with `col N:`, using a 0-based index (`col 0:`
 - `latex`: Renders any LaTeX math syntax (`$ ... $`, `$$ ... $$`, `\( ... \)`, or `\[ ... \]`) in both the column header and cell text via MathJax or KaTeX.
 - `dropdown` adds a filter menu to the column header. By default, it builds the menu from the distinct values in the column and matches each choice against the whole cell. To name your own choices, write `dropdown(Label: value, Other label: first | second)`. Separate choices with commas and alternative matches with `|`. With named choices, the filter checks each comma-separated value in a cell and includes the row if any value matches the selected choice.
 
-For example, write `col 1: dropdown(Positive: +, Negative: -, Either sign: + | -)` for a Sign column. In the CSV, write `+` or `-` for a bound that applies to one sign, and `"+, -"` for a bound that applies to both. The shared bound stays in one row and appears under either sign filter.
-
 ```markdown
 ~~~ {.dynamic-table}
 src: data/Examples/example-table.csv
