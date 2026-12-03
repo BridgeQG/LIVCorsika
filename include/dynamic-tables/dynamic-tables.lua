@@ -115,7 +115,7 @@ local function update_catalog(keys, records, checked, fetch_batch, needs_refresh
         end
     end
 
-    local changed = false
+    local updated = {}
     for first = 1, #pending, CATALOG_BATCH_SIZE do
         local last = math.min(first + CATALOG_BATCH_SIZE - 1, #pending)
         local batch = { table.unpack(pending, first, last) }
@@ -124,14 +124,14 @@ local function update_catalog(keys, records, checked, fetch_batch, needs_refresh
             for _, key in ipairs(batch) do
                 if found[key] and found[key] ~= records[key] then
                     records[key] = found[key]
-                    changed = true
+                    updated[#updated + 1] = key
                 end
             end
         else
             io.stderr:write(string.format("[%s] Warning: Catalog lookup failed for %s.\n", TAG, table.concat(batch, ", ")))
         end
     end
-    return changed, #pending > 0
+    return updated, #pending > 0
 end
 
 -- Identifies cached preprints that may have acquired journal details.
@@ -171,8 +171,8 @@ local function load_inspire_entries(keys, checked)
     local saved = read_build_file("inspire.bib")
     if saved then index_bibtex_entries(saved, records) end
 
-    local changed, attempted = update_catalog(keys, records, checked, fetch_inspire_batch, is_preprint)
-    if PERSISTENT_DIR and changed then
+    local updated, attempted = update_catalog(keys, records, checked, fetch_inspire_batch, is_preprint)
+    if PERSISTENT_DIR and #updated > 0 then
         local keys_in_order, entries = {}, {}
         for key in pairs(records) do keys_in_order[#keys_in_order + 1] = key end
         table.sort(keys_in_order)
@@ -198,8 +198,9 @@ local function fetch_simbad_batch(names)
     end
 
     local query = [[SELECT i.id, b.oid, b.main_id, b.otype, b.ra, b.dec,
-                            b.coo_bibcode, b.rvz_redshift, b.rvz_bibcode
+                            b.coo_bibcode, b.rvz_redshift, b.rvz_bibcode, t.description
                      FROM ident AS i JOIN basic AS b ON i.oidref = b.oid
+                     LEFT JOIN otypedef AS t ON b.otype = t.otype
                      WHERE i.id IN (]] .. table.concat(identifiers, ", ") .. ")"
     local url = SIMBAD_URL .. "/sim-tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=json&QUERY=" .. url_encode(query)
     local ok, _, body = pcall(pandoc.mediabag.fetch, url)
@@ -209,8 +210,8 @@ local function fetch_simbad_batch(names)
 
     local records, ambiguous = {}, {}
     for _, row in ipairs(result.data) do
-        local oid, main_id = row[2], row[3]
-        if labels[row[1]] and type(oid) == "number" and type(main_id) == "string" and main_id:find("%S") then
+        local oid, main_id = math.tointeger(row[2]), row[3]
+        if labels[row[1]] and oid and type(main_id) == "string" and main_id:find("%S") then
             local record = {
                 oid = oid,
                 main_id = main_id,
@@ -220,7 +221,8 @@ local function fetch_simbad_batch(names)
                 dec_deg = row[6],
                 coordinate_bibcode = row[7],
                 redshift = row[8],
-                redshift_bibcode = row[9]
+                redshift_bibcode = row[9],
+                object_type = row[10]
             }
             for _, name in ipairs(labels[row[1]]) do
                 if records[name] and records[name].oid ~= oid then ambiguous[name] = true end
@@ -232,19 +234,55 @@ local function fetch_simbad_batch(names)
     return records
 end
 
-local function load_simbad_links(names, checked)
+-- Groups the names used on this page under their SIMBAD objects.
+local function group_simbad_objects(names, by_name)
+    local objects = {}
+    for _, name in ipairs(names) do
+        local match = by_name[name]
+        if match then
+            local oid = tostring(math.tointeger(match.oid))
+            local object = objects[oid]
+            if not object then
+                object = {}
+                for key, value in pairs(match) do object[key] = value end
+                object.names = {}
+                objects[oid] = object
+            end
+            table.insert(object.names, name)
+        end
+    end
+    return objects
+end
+
+local function load_simbad_objects(names, checked)
     local saved = read_build_file("simbad.json")
-    local records = saved and pandoc.json.decode(saved) or {}
-    local changed, attempted = update_catalog(names, records, checked, fetch_simbad_batch)
-    if PERSISTENT_DIR and changed then
-        write_build_file("simbad.json", pandoc.pipe("jq", {"--sort-keys", "."}, pandoc.json.encode(records)))
+    local objects = saved and pandoc.json.decode(saved) or {}
+    local by_name = {}
+    for _, object in pairs(objects) do
+        if type(object.names) ~= "table" then
+            error("[" .. TAG .. "] The SIMBAD cache uses the old format. "
+                .. "Delete persistent/simbad.json from gh-pages and deploy again.", 0)
+        end
+        for _, name in ipairs(object.names) do by_name[name] = object end
     end
 
-    local links = {}
-    for _, name in ipairs(names) do
-        if records[name] then links[name] = records[name].url end
+    local updated, attempted = update_catalog(names, by_name, checked, fetch_simbad_batch)
+    for _, name in ipairs(updated) do
+        local match = by_name[name]
+        local oid = tostring(match.oid)
+        local object = objects[oid]
+        if not object then
+            object = match
+            object.names = {}
+            objects[oid] = object
+        end
+        table.insert(object.names, name)
+        by_name[name] = object
     end
-    return links, attempted
+    if PERSISTENT_DIR and #updated > 0 then
+        write_build_file("simbad.json", pandoc.pipe("jq", {"--sort-keys", "."}, pandoc.json.encode(objects)))
+    end
+    return group_simbad_objects(names, by_name), attempted
 end
 
 local function render_citations(table_data, entries, meta, index)
@@ -674,11 +712,11 @@ function Pandoc(doc)
         local names = {}
         for name in pairs(simbad_names) do names[#names + 1] = name end
         table.sort(names)
-        local links
-        links, simbad_attempted = load_simbad_links(names, checked.simbad)
-        if next(links) then
-            local json = pandoc.json.encode(links):gsub("<", "\\u003c")
-            body_prefix = body_prefix .. '\n<script type="application/json" id="dynamic-table-source-links">'
+        local objects
+        objects, simbad_attempted = load_simbad_objects(names, checked.simbad)
+        if next(objects) then
+            local json = pandoc.json.encode(objects):gsub("<", "\\u003c")
+            body_prefix = body_prefix .. '\n<script type="application/json" id="dynamic-table-simbad-objects">'
                 .. json .. '</script>'
         end
         simbad_names = {}

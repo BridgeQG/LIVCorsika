@@ -138,3 +138,9 @@
 .tabulator:has([data-citation-cell]) {
   transform: none;
 }
+
+.tabulator .dynamic-table-source-preview {
+  font: inherit;
+  text-align: inherit;
+  white-space: inherit;
+}

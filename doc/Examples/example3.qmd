@@ -71,7 +71,7 @@ Use these column options for units, scientific notation, and catalog links:
 - `units(Unit1: factor1, Unit2: factor2, ...)`: Implies `number` and adds a unit selector to the column header. The first unit listed is active by default; selecting another unit multiplies every numeric cell in the column by its conversion factor.
 - `latexnum`: Implies both `number` and `latex`. It displays numeric cells as inline math using the same magnitude thresholds as `number`. For example, `1.057e-4` displays as $1.06 \times 10^{-4}$. The formatting updates when the user switches units.
 - `inspire` implies `string` and takes bare INSPIRE-HEP citation keys such as `ReyesHung:2023udr`. Separate multiple keys with commas or semicolons. If you use commas, quote the entire CSV field. Hover over a resolved key for Quarto’s citation preview. Click it to jump to its entry in the table’s reference list. With `show-biblio: hidden`, clicking opens the preview. Each table’s references use the document’s citation style. Citations in the main text [@ReyesHung:2023udr] use the page bibliography.
-- `simbad` implies `string` and takes one astronomical object name or catalog identifier per cell. For example, use `col 0: header="Source", simbad` for a first column containing names such as `Crab Nebula` or `GRB 221009A`. When SIMBAD finds an unambiguous match, the name in the table links to the object record. Unresolved names stay as plain text.
+- `simbad` implies `string` and takes one astronomical object name or catalog identifier per cell. For example, use `col 0: header="Source", simbad` for a first column containing names such as `Crab Nebula` or `GRB 221009A`. When SIMBAD finds an unambiguous match, hover over the name or click it to see the object details. The canonical name in the preview links to SIMBAD. Names that refer to the same object appear in each other’s previews when they occur in the same table. Unresolved names stay as plain text.
 
 ```markdown
 ~~~ {.dynamic-table}
@@ -97,9 +97,9 @@ col 2: header=$m$, latexnum, units(GeV: 1, MeV: 1e3, TeV: 1e-3)
 col 3: header="Discovery", inspire, unsortable
 ~~~
 
-## Testing SIMBAD Links
+## Testing SIMBAD Previews
 
-The source names below link to SIMBAD when a match is found. The `Multi-source` row shows how an unresolved label appears.
+Crab Nebula and M 1 refer to the same object. Open either preview to see the other name. The `Multi-source` row shows how an unresolved label appears.
 
 ~~~ {.dynamic-table}
 src: data/Examples/example-simbad-test.csv
