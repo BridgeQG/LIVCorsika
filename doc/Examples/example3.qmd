@@ -97,4 +97,11 @@ col 2: header=$m$, latexnum, units(GeV: 1, MeV: 1e3, TeV: 1e-3)
 col 3: header="Discovery", inspire, unsortable
 ~~~
 
-On GitHub Pages, the publish workflow saves the files listed in `include/persistent-files.txt` under `persistent/` on the published branch. Each deployment reuses previously resolved SIMBAD objects and INSPIRE references, and checks whether cached preprints now have journal details. Keep adding names and citation keys to your CSV as usual.
+## Testing SIMBAD Links
+
+The source names below link to SIMBAD when a match is found. The `Multi-source` row shows how an unresolved label appears.
+
+~~~ {.dynamic-table}
+src: data/Examples/example-simbad-test.csv
+col 0: simbad
+~~~
