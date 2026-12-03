@@ -193,7 +193,7 @@ end
 local function save_simbad_thumbnail(oid, object)
     if not PERSISTENT_DIR or type(object.ra_deg) ~= "number" or type(object.dec_deg) ~= "number" then return end
     local name = THUMBNAIL_DIR .. "/" .. oid .. ".jpg"
-    if read_build_file(name) then return end
+    if pandoc.path.exists(pandoc.path.join({ PERSISTENT_DIR, name }), "file") then return end
 
     local query = SKY_CUTOUT_QUERY .. string.format("&ra=%.10f&dec=%.10f", object.ra_deg, object.dec_deg)
     local ok, _, jpeg = pcall(pandoc.mediabag.fetch, SKY_CUTOUT_API .. query)
