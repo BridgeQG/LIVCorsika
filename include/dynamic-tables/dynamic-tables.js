@@ -103,8 +103,9 @@
 
   // Controller managing Tabulator lifecycle and table-specific rendering.
   class TabulatorTableController {
-    constructor(container) {
+    constructor(container, sourceLinks) {
       this.container = container;
+      this.sourceLinks = sourceLinks;
       this.headers = JSON.parse(container.dataset.headers || "[]");
       this.rows = JSON.parse(container.dataset.rows || "[]");
       this.perPage = parseInt(container.dataset.perpage || "15", 10);
@@ -217,6 +218,16 @@
         if (colCfg.inspire) {
           colDef.formatter = cell => citations.get(`${cell.getRow().getIndex()}-${colCfg.field}`)
             ?? document.createTextNode(cell.getValue() ?? "");
+        } else if (colCfg.simbad) {
+          colDef.formatter = cell => {
+            const name = cell.getValue() ?? "";
+            const href = this.sourceLinks.get(name);
+            if (!href) return document.createTextNode(name);
+            const link = document.createElement("a");
+            link.href = href;
+            link.textContent = name;
+            return link;
+          };
         } else if (colCfg.isLatex) {
           colDef.formatter = cell => MathRenderer.get(this.formatValue(colCfg, cell.getValue()));
         } else if (colCfg.type === "number") {
@@ -272,7 +283,9 @@
   }
 
   function initDynamicTables() {
-    document.querySelectorAll(".tabulator-container-wrap").forEach(el => new TabulatorTableController(el));
+    const sources = document.getElementById("dynamic-table-source-links");
+    const sourceLinks = new Map(Object.entries(sources ? JSON.parse(sources.textContent) : {}));
+    document.querySelectorAll(".tabulator-container-wrap").forEach(el => new TabulatorTableController(el, sourceLinks));
   }
 
   if (document.readyState === "loading") {
