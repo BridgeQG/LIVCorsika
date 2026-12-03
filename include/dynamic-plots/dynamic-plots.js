@@ -554,11 +554,8 @@
 
     // Reads foreground, border, background, and grid colors from CSS custom properties
     getPalette() {
-      const s = getComputedStyle(document.body);
-      const textColor = s.getPropertyValue("--bs-body-color").trim() || "#212529";
-      const borderColor = s.getPropertyValue("--bs-border-color").trim() || "#dee2e6";
-      const bgColor = s.getPropertyValue("--bs-body-bg").trim() || "#ffffff";
-      return { textColor, borderColor, bgColor, gridColor: `color-mix(in srgb, ${borderColor} 55%, transparent)` };
+      const colors = window.readThemeColors();
+      return { ...colors, gridColor: colorToRgba(colors.borderColor, 0.55) };
     },
 
     // Builds a themed Plotly axis configuration object

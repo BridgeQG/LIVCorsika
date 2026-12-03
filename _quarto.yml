@@ -20,6 +20,7 @@ website:
       - text: "GitHub Project"
         href: https://github.com/MKReyesH/ScientificWiki
   #navbar:
+  #  background: primary
   #  logo:
   #    light: img/logo/logo_white.png
   #    dark: img/logo/logo_white.png

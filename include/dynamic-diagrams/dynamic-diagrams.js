@@ -3,7 +3,7 @@
     node: {
       manualShape: "box",
       mapShape: "circle",
-      accent: "var(--bs-link-color)",
+      accentFill: "var(--wiki-accent-surface)",
       canvas: "var(--bs-body-bg)",
       automaticFillTint: 28,
       mapHueStep: 137.5,
@@ -198,9 +198,12 @@
   // Resolves the final fill, border, and text colors from the node style and page theme
   function nodeColors(node) {
     const defaults = DEFAULTS.node;
-    const base = node.depth === undefined ? defaults.accent
-      : `hsl(${(node.depth - 1) * defaults.mapHueStep} ${defaults.mapSaturation}% ${defaults.mapLightness}%)`;
-    const fill = node.color || `color-mix(in srgb, ${base} ${defaults.automaticFillTint}%, ${defaults.canvas})`;
+    let fill = node.color || defaults.accentFill;
+    if (!node.color && node.depth !== undefined) {
+      const hue = (node.depth - 1) * defaults.mapHueStep;
+      const depthColor = `hsl(${hue} ${defaults.mapSaturation}% ${defaults.mapLightness}%)`;
+      fill = `color-mix(in srgb, ${depthColor} ${defaults.automaticFillTint}%, ${defaults.canvas})`;
+    }
     const contrast = `contrast-color(${fill})`;
     return {
       fill,

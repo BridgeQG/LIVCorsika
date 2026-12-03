@@ -36,39 +36,28 @@ body {
   background-image: none;
 }
 
-// Brighten dark link colors for dark-background contrast
-@if type-of($link-color) == "color" and lightness($link-color) < 55% {
-  $dark-link: mix(#ffffff, $link-color, 45%);
-  $dark-link-hover: mix(#ffffff, $link-color, 60%);
-
-  :root {
-    --bs-link-color: #{$dark-link};
-    --bs-link-color-rgb: #{red($dark-link)}, #{green($dark-link)}, #{blue($dark-link)};
-    --bs-link-hover-color: #{$dark-link-hover};
-    --bs-link-hover-color-rgb: #{red($dark-link-hover)}, #{green($dark-link-hover)}, #{blue($dark-link-hover)};
-  }
-
-  a:not(.btn):not(.nav-link):not(.navbar-brand):not(.dropdown-item):not(.page-link) {
-    color: var(--bs-link-color);
-
-    &:hover {
-      color: var(--bs-link-hover-color);
+// Keep the theme's hue while bringing text up to readable contrast.
+@function dark-theme-foreground($color, $background) {
+  @for $step from 0 through 19 {
+    $shade: mix(#fff, $color, $step * 5%);
+    @if contrast-ratio($background, $shade) >= 4.5 {
+      @return $shade;
     }
   }
+  @return #fff;
 }
 
-// Brighten dark inline code colors while preserving the theme's hue
-@if type-of($code-color) == "color" and lightness($code-color) < 65% {
-  $dark-code: mix(#ffffff, $code-color, 55%);
-
-  :root {
-    --bs-code-color: #{$dark-code};
+:root {
+  @if type-of($link-color) == "color" {
+    $dark-link: dark-theme-foreground($link-color, $body-tertiary-bg);
+    $dark-link-hover: mix(#fff, $dark-link, 20%);
+    --bs-link-color: #{$dark-link};
+    --bs-link-color-rgb: #{to-rgb($dark-link)};
+    --bs-link-hover-color: #{$dark-link-hover};
+    --bs-link-hover-color-rgb: #{to-rgb($dark-link-hover)};
   }
 
-  code:not(.sourceCode),
-  p code:not(.sourceCode),
-  li code:not(.sourceCode),
-  td code:not(.sourceCode) {
-    color: var(--bs-code-color);
+  @if type-of($code-color) == "color" {
+    --bs-code-color: #{dark-theme-foreground($code-color, $body-tertiary-bg)};
   }
 }

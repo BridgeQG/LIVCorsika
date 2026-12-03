@@ -103,11 +103,10 @@
   color: var(--bs-body-color) !important;
 }
 .tabulator .tabulator-footer .tabulator-page.active {
-  background-color: var(--bs-primary) !important;
-  border-color: var(--bs-primary) !important;
-  color: #ffffff !important;
+  background-color: var(--wiki-accent-surface) !important;
+  border-color: var(--bs-link-color) !important;
 }
-.tabulator .tabulator-footer .tabulator-page:not(.disabled):hover {
+.tabulator .tabulator-footer .tabulator-page:not(.disabled, .active):hover {
   background-color: var(--bs-secondary-bg) !important;
   color: var(--bs-body-color) !important;
 }
