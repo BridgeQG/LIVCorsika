@@ -96,12 +96,3 @@ col 1: header="Particle", latex
 col 2: header=$m$, latexnum, units(GeV: 1, MeV: 1e3, TeV: 1e-3)
 col 3: header="Discovery", inspire, unsortable
 ~~~
-
-## Testing SIMBAD Previews
-
-Crab Nebula and M 1 refer to the same object. Open either preview to see the other name. The `Multi-source` row shows how an unresolved label appears.
-
-~~~ {.dynamic-table}
-src: data/Examples/example-simbad-test.csv
-col 0: simbad
-~~~

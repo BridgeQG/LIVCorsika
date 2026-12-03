@@ -1,6 +1,6 @@
 on:
   push:
-    branches: feature/persistent-table-metadata
+    branches: main
 
 name: Render and Publish
 
