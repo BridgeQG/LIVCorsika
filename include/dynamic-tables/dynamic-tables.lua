@@ -31,6 +31,10 @@ if PERSISTENT_DIR == "" then PERSISTENT_DIR = nil end
 local CATALOG_BATCH_SIZE = 50
 local INSPIRE_API = "https://inspirehep.net/api/literature"
 local SIMBAD_URL = "https://simbad.cfa.harvard.edu/simbad"
+local SIMBAD_FIELD_ORDER = {
+    "main_id", "names", "url", "otype", "object_type",
+    "ra_deg", "dec_deg", "redshift", "update_date"
+}
 
 local BIBLIO_ATTRIBUTES = { expanded = " open", collapsed = "", hidden = " hidden" }
 
@@ -183,7 +187,7 @@ local function load_inspire_entries(keys, checked)
 end
 
 -- Queries exact catalog identifiers and their NAME aliases in a single TAP batch.
-local function fetch_simbad_batch(names)
+local function fetch_simbad_batch(names, objects)
     local identifiers, labels = {}, {}
     for _, name in ipairs(names) do
         local aliases = { name }
@@ -197,8 +201,7 @@ local function fetch_simbad_batch(names)
         end
     end
 
-    local query = [[SELECT i.id, b.oid, b.main_id, b.otype, b.ra, b.dec,
-                            b.coo_bibcode, b.rvz_redshift, b.rvz_bibcode, t.description
+    local query = [[SELECT i.id, b.oid, b.main_id, b.otype, b.ra, b.dec, b.rvz_redshift, t.description, b.update_date
                      FROM ident AS i JOIN basic AS b ON i.oidref = b.oid
                      LEFT JOIN otypedef AS t ON b.otype = t.otype
                      WHERE i.id IN (]] .. table.concat(identifiers, ", ") .. ")"
@@ -208,81 +211,90 @@ local function fetch_simbad_batch(names)
     local decoded, result = pcall(pandoc.json.decode, body)
     if not decoded or type(result) ~= "table" or type(result.data) ~= "table" then return end
 
-    local records, ambiguous = {}, {}
+    local matches, ambiguous, fetched = {}, {}, {}
     for _, row in ipairs(result.data) do
         local oid, main_id = math.tointeger(row[2]), row[3]
         if labels[row[1]] and oid and type(main_id) == "string" and main_id:find("%S") then
-            local record = {
-                oid = oid,
-                main_id = main_id,
-                url = SIMBAD_URL .. "/sim-id?Ident=" .. url_encode(main_id),
-                otype = row[4],
-                ra_deg = row[5],
-                dec_deg = row[6],
-                coordinate_bibcode = row[7],
-                redshift = row[8],
-                redshift_bibcode = row[9],
-                object_type = row[10]
-            }
+            local key = tostring(oid)
+            if not objects[key] and not fetched[key] then
+                fetched[key] = {
+                    main_id = main_id,
+                    names = {},
+                    url = SIMBAD_URL .. "/sim-id?Ident=" .. url_encode(main_id),
+                    otype = row[4],
+                    object_type = row[8],
+                    ra_deg = row[5],
+                    dec_deg = row[6],
+                    redshift = row[7],
+                    update_date = row[9]
+                }
+            end
             for _, name in ipairs(labels[row[1]]) do
-                if records[name] and records[name].oid ~= oid then ambiguous[name] = true end
-                records[name] = record
+                if matches[name] and matches[name] ~= key then ambiguous[name] = true end
+                matches[name] = key
             end
         end
     end
-    for name in pairs(ambiguous) do records[name] = nil end
-    return records
+    for name, oid in pairs(matches) do
+        if ambiguous[name] then
+            matches[name] = nil
+        else
+            objects[oid] = objects[oid] or fetched[oid]
+        end
+    end
+    return matches
 end
 
 -- Groups the names used on this page under their SIMBAD objects.
-local function group_simbad_objects(names, by_name)
-    local objects = {}
+local function group_simbad_objects(names, by_name, objects)
+    local page_objects = {}
     for _, name in ipairs(names) do
-        local match = by_name[name]
-        if match then
-            local oid = tostring(math.tointeger(match.oid))
-            local object = objects[oid]
+        local oid = by_name[name]
+        if oid then
+            local object = page_objects[oid]
             if not object then
                 object = {}
-                for key, value in pairs(match) do object[key] = value end
+                for key, value in pairs(objects[oid]) do object[key] = value end
                 object.names = {}
-                objects[oid] = object
+                page_objects[oid] = object
             end
             table.insert(object.names, name)
         end
     end
-    return objects
+    return page_objects
+end
+
+-- Writes each record's fields in the same order.
+local function write_simbad_objects(objects)
+    local sort_fields = [[
+        to_entries | sort_by(.key) | map(.value |= (
+            to_entries | sort_by(.key as $key | ($fields | index($key) // length), .key) | from_entries
+        )) | from_entries
+    ]]
+    local args = {"--argjson", "fields", pandoc.json.encode(SIMBAD_FIELD_ORDER), sort_fields}
+    write_build_file("simbad.json", pandoc.pipe("jq", args, pandoc.json.encode(objects)))
 end
 
 local function load_simbad_objects(names, checked)
     local saved = read_build_file("simbad.json")
     local objects = saved and pandoc.json.decode(saved) or {}
     local by_name = {}
-    for _, object in pairs(objects) do
+    for oid, object in pairs(objects) do
         if type(object.names) ~= "table" then
             error("[" .. TAG .. "] The SIMBAD cache uses the old format. "
                 .. "Delete persistent/simbad.json from gh-pages and deploy again.", 0)
         end
-        for _, name in ipairs(object.names) do by_name[name] = object end
+        for _, name in ipairs(object.names) do by_name[name] = oid end
     end
 
-    local updated, attempted = update_catalog(names, by_name, checked, fetch_simbad_batch)
+    local updated, attempted = update_catalog(names, by_name, checked, function(batch)
+        return fetch_simbad_batch(batch, objects)
+    end)
     for _, name in ipairs(updated) do
-        local match = by_name[name]
-        local oid = tostring(match.oid)
-        local object = objects[oid]
-        if not object then
-            object = match
-            object.names = {}
-            objects[oid] = object
-        end
-        table.insert(object.names, name)
-        by_name[name] = object
+        table.insert(objects[by_name[name]].names, name)
     end
-    if PERSISTENT_DIR and #updated > 0 then
-        write_build_file("simbad.json", pandoc.pipe("jq", {"--sort-keys", "."}, pandoc.json.encode(objects)))
-    end
-    return group_simbad_objects(names, by_name), attempted
+    if PERSISTENT_DIR and #updated > 0 then write_simbad_objects(objects) end
+    return group_simbad_objects(names, by_name, objects), attempted
 end
 
 local function render_citations(table_data, entries, meta, index)
