@@ -225,7 +225,7 @@ local function fetch_simbad_batch(names, objects)
                             t.description, b.update_date, d.dist, d.unit, d.mespos AS distance_position
                      FROM ident AS i JOIN basic AS b ON i.oidref = b.oid
                      LEFT JOIN otypedef AS t ON b.otype = t.otype
-                     LEFT JOIN mesDistance AS d ON b.oid = d.oidref
+                     LEFT JOIN mesDistance AS d ON b.oid = d.oidref AND d.dist IS NOT NULL AND d.unit <> ''
                      WHERE i.id IN (]] .. table.concat(identifiers, ", ") .. ") ORDER BY distance_position"
     local url = SIMBAD_URL .. "/sim-tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=json&QUERY=" .. url_encode(query)
     local ok, _, body = pcall(pandoc.mediabag.fetch, url)
@@ -248,16 +248,10 @@ local function fetch_simbad_batch(names, objects)
                     ra_deg = row[5],
                     dec_deg = row[6],
                     redshift = row[7],
+                    distance = row[10],
+                    distance_unit = type(row[11]) == "string" and U.trim(row[11]) or row[11],
                     update_date = row[9]
                 }
-            end
-            local object = fetched[key]
-            if object and not object.distance and type(row[10]) == "number" and type(row[11]) == "string" then
-                local unit = U.trim(row[11])
-                if unit ~= "" then
-                    object.distance = row[10]
-                    object.distance_unit = unit
-                end
             end
             for _, name in ipairs(labels[row[1]]) do
                 if matches[name] and matches[name] ~= key then ambiguous[name] = true end
