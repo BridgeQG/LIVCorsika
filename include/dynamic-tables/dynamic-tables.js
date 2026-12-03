@@ -138,7 +138,8 @@
       ["Object type", object.object_type || object.otype],
       ["RA (ICRS)", degrees(object.ra_deg)],
       ["Dec (ICRS)", degrees(object.dec_deg)],
-      ["Redshift", object.redshift]
+      ["Redshift", object.redshift],
+      ["Distance", Number.isFinite(object.distance) ? `${object.distance} ${object.distance_unit}` : null]
     ];
     for (const [label, value] of fields) {
       if (value === null || value === undefined || value === "") continue;

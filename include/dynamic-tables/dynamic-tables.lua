@@ -36,7 +36,7 @@ local SKY_CUTOUT_QUERY = "?hips=CDS%2FP%2FDSS2%2Fcolor&width=480&height=240&proj
 local THUMBNAIL_DIR = "thumbnails"
 local SIMBAD_FIELD_ORDER = {
     "main_id", "names", "url", "otype", "object_type",
-    "ra_deg", "dec_deg", "redshift", "update_date"
+    "ra_deg", "dec_deg", "redshift", "distance", "distance_unit", "update_date"
 }
 
 local BIBLIO_ATTRIBUTES = { expanded = " open", collapsed = "", hidden = " hidden" }
@@ -221,10 +221,12 @@ local function fetch_simbad_batch(names, objects)
         end
     end
 
-    local query = [[SELECT i.id, b.oid, b.main_id, b.otype, b.ra, b.dec, b.rvz_redshift, t.description, b.update_date
+    local query = [[SELECT i.id, b.oid, b.main_id, b.otype, b.ra, b.dec, b.rvz_redshift,
+                            t.description, b.update_date, d.dist, d.unit
                      FROM ident AS i JOIN basic AS b ON i.oidref = b.oid
                      LEFT JOIN otypedef AS t ON b.otype = t.otype
-                     WHERE i.id IN (]] .. table.concat(identifiers, ", ") .. ")"
+                     LEFT JOIN mesDistance AS d ON b.oid = d.oidref
+                     WHERE i.id IN (]] .. table.concat(identifiers, ", ") .. ") ORDER BY d.mespos"
     local url = SIMBAD_URL .. "/sim-tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=json&QUERY=" .. url_encode(query)
     local ok, _, body = pcall(pandoc.mediabag.fetch, url)
     if not ok or not body then return end
@@ -248,6 +250,14 @@ local function fetch_simbad_batch(names, objects)
                     redshift = row[7],
                     update_date = row[9]
                 }
+            end
+            local object = fetched[key]
+            if object and not object.distance and type(row[10]) == "number" and type(row[11]) == "string" then
+                local unit = U.trim(row[11])
+                if unit ~= "" then
+                    object.distance = row[10]
+                    object.distance_unit = unit
+                end
             end
             for _, name in ipairs(labels[row[1]]) do
                 if matches[name] and matches[name] ~= key then ambiguous[name] = true end
