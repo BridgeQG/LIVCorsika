@@ -105,4 +105,3 @@ Crab Nebula and M 1 refer to the same object. Open either preview to see the oth
 src: data/Examples/example-simbad-test.csv
 col 0: simbad
 ~~~
- 
