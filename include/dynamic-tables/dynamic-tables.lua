@@ -222,11 +222,11 @@ local function fetch_simbad_batch(names, objects)
     end
 
     local query = [[SELECT i.id, b.oid, b.main_id, b.otype, b.ra, b.dec, b.rvz_redshift,
-                            t.description, b.update_date, d.dist, d.unit
+                            t.description, b.update_date, d.dist, d.unit, d.mespos AS distance_position
                      FROM ident AS i JOIN basic AS b ON i.oidref = b.oid
                      LEFT JOIN otypedef AS t ON b.otype = t.otype
                      LEFT JOIN mesDistance AS d ON b.oid = d.oidref
-                     WHERE i.id IN (]] .. table.concat(identifiers, ", ") .. ") ORDER BY d.mespos"
+                     WHERE i.id IN (]] .. table.concat(identifiers, ", ") .. ") ORDER BY distance_position"
     local url = SIMBAD_URL .. "/sim-tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=json&QUERY=" .. url_encode(query)
     local ok, _, body = pcall(pandoc.mediabag.fetch, url)
     if not ok or not body then return end
