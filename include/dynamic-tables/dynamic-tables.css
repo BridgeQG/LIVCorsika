@@ -103,11 +103,10 @@
   color: var(--bs-body-color) !important;
 }
 .tabulator .tabulator-footer .tabulator-page.active {
-  background-color: var(--bs-primary) !important;
-  border-color: var(--bs-primary) !important;
-  color: #ffffff !important;
+  background-color: var(--wiki-accent-surface) !important;
+  border-color: var(--bs-link-color) !important;
 }
-.tabulator .tabulator-footer .tabulator-page:not(.disabled):hover {
+.tabulator .tabulator-footer .tabulator-page:not(.disabled, .active):hover {
   background-color: var(--bs-secondary-bg) !important;
   color: var(--bs-body-color) !important;
 }
@@ -138,4 +137,44 @@
 
 .tabulator:has([data-citation-cell]) {
   transform: none;
+}
+
+.tabulator .dynamic-table-source-preview {
+  font: inherit;
+  text-align: inherit;
+  white-space: inherit;
+}
+
+.tippy-content:has(> .dynamic-table-source-card) {
+  padding: 0;
+}
+
+.dynamic-table-source-card {
+  overflow: hidden;
+  border-radius: inherit;
+  overflow-wrap: anywhere;
+}
+
+.dynamic-table-source-card figure {
+  margin: 0;
+}
+
+.dynamic-table-source-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dynamic-table-source-card figcaption {
+  padding: 0.25rem 0.75rem 0;
+  font-size: 0.75em;
+}
+
+.dynamic-table-source-details {
+  padding: 0.5rem 0.75rem;
+}
+
+.dynamic-table-source-names {
+  max-height: 4.5em;
+  overflow-y: auto;
 }

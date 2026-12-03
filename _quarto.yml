@@ -5,6 +5,7 @@ website:
   title: "LIVCorsika"
   search: true
   navbar:
+    background: primary
     logo:
       light: img/logo/logo_white.png
       dark: img/logo/logo_white.png
