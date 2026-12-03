@@ -237,7 +237,7 @@ local function load_simbad_links(names, checked)
     local records = saved and pandoc.json.decode(saved) or {}
     local changed, attempted = update_catalog(names, records, checked, fetch_simbad_batch)
     if PERSISTENT_DIR and changed then
-        write_build_file("simbad.json", pandoc.json.encode(records) .. "\n")
+        write_build_file("simbad.json", pandoc.pipe("jq", {"--sort-keys", "."}, pandoc.json.encode(records)))
     end
 
     local links = {}
