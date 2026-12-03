@@ -1,7 +1,5 @@
 ---
-title: 'Scientific Wiki Template'
+title: CAPICLE Gamma LIV
 ---
 
-Welcome to the Scientific Wiki landing page.
-
-{{< include README.md >}}
+Welcome to the CAPICLE Gamma LIV Webpage

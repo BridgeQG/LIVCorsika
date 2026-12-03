@@ -1,0 +1,20 @@
+---
+title: 'QED LIV Lower Bounds Table'
+---
+
+~~~ {.dynamic-table}
+src: data/bounds.csv
+searchable: true
+sortable: true
+per-page: 15
+show-biblio: collapsed
+col 0: string, dropdown
+col 1: string, dropdown(-:-|±,+:+|±)
+col 2: string, dropdown
+col 3: header=$\delta^{(0)}$, latexnum
+col 4: header=$E_\text{LIV}^{(1)}$, latexnum, units(Planck: 1, eV: 1.22e28, GeV: 1.22e19)
+col 5: header=$E_\text{LIV}^{(2)}$, latexnum, units(Planck: 1, eV: 1.22e28, GeV: 1.22e19)
+col 6: number
+col 7: string
+col 8: inspire
+~~~
