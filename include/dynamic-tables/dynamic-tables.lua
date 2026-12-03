@@ -31,6 +31,9 @@ if PERSISTENT_DIR == "" then PERSISTENT_DIR = nil end
 local CATALOG_BATCH_SIZE = 50
 local INSPIRE_API = "https://inspirehep.net/api/literature"
 local SIMBAD_URL = "https://simbad.cfa.harvard.edu/simbad"
+local SKY_CUTOUT_API = "https://alasky.cds.unistra.fr/hips-image-services/hips2fits"
+local SKY_CUTOUT_QUERY = "?hips=CDS%2FP%2FDSS2%2Fcolor&width=480&height=240&projection=TAN&fov=0.25&format=jpg"
+local THUMBNAIL_DIR = "thumbnails"
 local SIMBAD_FIELD_ORDER = {
     "main_id", "names", "url", "otype", "object_type",
     "ra_deg", "dec_deg", "redshift", "update_date"
@@ -186,6 +189,23 @@ local function load_inspire_entries(keys, checked)
     return records, attempted
 end
 
+-- Saves a survey cutout when a SIMBAD object first enters the cache.
+local function save_simbad_thumbnail(oid, object)
+    if not PERSISTENT_DIR or type(object.ra_deg) ~= "number" or type(object.dec_deg) ~= "number" then return end
+    local name = THUMBNAIL_DIR .. "/" .. oid .. ".jpg"
+    if read_build_file(name) then return end
+
+    local query = SKY_CUTOUT_QUERY .. string.format("&ra=%.10f&dec=%.10f", object.ra_deg, object.dec_deg)
+    local ok, _, jpeg = pcall(pandoc.mediabag.fetch, SKY_CUTOUT_API .. query)
+    if not ok or not jpeg or jpeg:sub(1, 3) ~= string.char(255, 216, 255) then
+        io.stderr:write(string.format("[%s] Warning: Could not download the sky thumbnail for %s.\n", TAG, object.main_id))
+        return
+    end
+
+    pandoc.system.make_directory(pandoc.path.join({ PERSISTENT_DIR, THUMBNAIL_DIR }), true)
+    write_build_file(name, jpeg)
+end
+
 -- Queries exact catalog identifiers and their NAME aliases in a single TAP batch.
 local function fetch_simbad_batch(names, objects)
     local identifiers, labels = {}, {}
@@ -239,7 +259,10 @@ local function fetch_simbad_batch(names, objects)
         if ambiguous[name] then
             matches[name] = nil
         else
-            objects[oid] = objects[oid] or fetched[oid]
+            if not objects[oid] then
+                objects[oid] = fetched[oid]
+                save_simbad_thumbnail(oid, objects[oid])
+            end
         end
     end
     return matches
@@ -255,6 +278,10 @@ local function group_simbad_objects(names, by_name, objects)
             if not object then
                 object = {}
                 for key, value in pairs(objects[oid]) do object[key] = value end
+                local thumbnail = THUMBNAIL_DIR .. "/" .. oid .. ".jpg"
+                if PERSISTENT_DIR and pandoc.path.exists(pandoc.path.join({ PERSISTENT_DIR, thumbnail }), "file") then
+                    object.thumbnail = pandoc.path.join({ quarto.project.offset, "persistent", thumbnail }):gsub("\\", "/")
+                end
                 object.names = {}
                 page_objects[oid] = object
             end

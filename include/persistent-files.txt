@@ -1,5 +1,6 @@
-# List one file per line, relative to persistent/ on gh-pages.
+# List one file or directory per line, relative to persistent/ on gh-pages.
 # The workflow restores these files before rendering and
 # publishes the copies available after rendering for the next deployment.
 inspire.bib
 simbad.json
+thumbnails

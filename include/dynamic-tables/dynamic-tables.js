@@ -103,12 +103,30 @@
 
   // Builds an object preview from the catalog record and names used in this table.
   function sourcePreview(object, tableNames) {
+    const card = document.createElement("div");
+    card.className = "dynamic-table-source-card";
+    if (object.thumbnail) {
+      const header = document.createElement("figure");
+      const image = document.createElement("img");
+      image.width = 480;
+      image.height = 240;
+      image.alt = `Optical sky field centered on ${object.main_id}`;
+      image.src = object.thumbnail;
+      const credit = document.createElement("figcaption");
+      credit.textContent = "DSS2 · STScI/NASA · CDS HiPS2FITS";
+      header.append(image, credit);
+      card.append(header);
+    }
+
     const content = document.createElement("div");
+    content.className = "dynamic-table-source-details";
     const names = document.createElement("div");
     const link = document.createElement("a");
     link.href = object.url;
     link.textContent = object.main_id;
+    names.className = "dynamic-table-source-names";
     names.append("Names: ", link);
+    if (tableNames.some(name => name !== object.main_id)) names.tabIndex = 0;
     for (const name of tableNames) {
       if (name !== object.main_id) names.append(", ", name);
     }
@@ -127,7 +145,8 @@
       line.textContent = `${label}: ${value}`;
       content.appendChild(line);
     }
-    return content;
+    card.append(content);
+    return card;
   }
 
   // Controller managing Tabulator lifecycle and table-specific rendering.
@@ -220,6 +239,7 @@
         theme: "quarto",
         arrow: false,
         placement: "bottom-start",
+        maxWidth: "min(320px, calc(100vw - 24px))",
         role: "dialog",
         content: button => {
           const object = this.objectsByName.get(button.textContent);
