@@ -223,9 +223,10 @@ local function resolve_sources(doc)
             local fetched = U.with_catalog_checks("simbad", function(checked)
                 return load_simbad_objects(missing, checked)
             end)
-            for _, name in ipairs(missing) do by_name[name] = fetched.by_name[name] end
-            for oid, object in pairs(fetched.objects) do
-                if not objects[oid] then objects[oid] = object end
+            for _, name in ipairs(missing) do
+                local oid = fetched.by_name[name]
+                by_name[name] = oid
+                if oid and not objects[oid] then objects[oid] = fetched.objects[oid] end
             end
         end
     end
