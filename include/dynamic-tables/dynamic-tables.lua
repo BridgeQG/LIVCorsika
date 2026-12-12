@@ -136,19 +136,17 @@ local function parse_column_rule(line)
         elseif key == "units" then
             assert(args and value == nil,
                 string.format("[%s] Expected units(Unit: factor, ...) in '%s'", TAG, line))
-            local map, units = {}, {}
+            local units = {}
             for pair in (args .. ","):gmatch("(.-),") do
-                local unit, factor = pair:match("^(.-):(.*)$")
-                unit = U.trim(unit)
+                local label, factor = pair:match("^(.-):(.*)$")
+                label = U.trim(label)
                 factor = tonumber(factor)
-                assert(unit ~= "" and factor and factor > 0 and factor < math.huge,
+                assert(label ~= "" and factor and factor > 0 and factor < math.huge,
                     string.format("[%s] Expected a unit label and a finite positive factor for '%s' in '%s'",
                         TAG, U.trim(pair), line))
-                map[unit] = factor
-                table.insert(units, unit)
+                table.insert(units, {label = label, factor = factor})
             end
             rule.units = units
-            rule.map = map
         elseif key == "filter" then
             assert(value == nil, string.format("[%s] Expected filter or filter(Label: value, ...) in '%s'", TAG, line))
             rule.filter = args and parse_filter_choices(args, line) or true

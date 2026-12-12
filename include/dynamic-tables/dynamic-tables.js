@@ -122,13 +122,11 @@
     const select = document.createElement("select");
     select.className = "form-select form-select-sm tabulator-unified-select";
 
-    options.forEach(opt => {
+    options.forEach(({ label, value }) => {
       const optionEl = document.createElement("option");
-      const val = typeof opt === "object" ? opt.value : opt;
-      const lbl = typeof opt === "object" ? opt.label : opt;
-      optionEl.value = val;
-      optionEl.textContent = lbl;
-      if (String(val) === String(selectedValue)) optionEl.selected = true;
+      optionEl.value = value;
+      optionEl.textContent = label;
+      if (String(value) === String(selectedValue)) optionEl.selected = true;
       select.appendChild(optionEl);
     });
 
@@ -157,6 +155,7 @@
     },
 
     units: (colDef, colCfg, ctx) => {
+      const options = colCfg.units.map(({ label }, index) => ({ label, value: index }));
       colDef.titleFormatter = () => {
         const wrap = document.createElement("div");
         wrap.className = "tabulator-title-wrap";
@@ -166,18 +165,25 @@
         wrap.appendChild(label);
 
         const select = createSelectMenu(
-          colCfg.units,
-          async (unit) => {
-            const factor = colCfg.map[unit];
+          options,
+          async (selected) => {
+            const index = Number(selected);
+            const { factor } = colCfg.units[index];
             if (colCfg.math) {
               await MathRenderer.prepare(ctx.columnMath(colCfg, factor));
             }
-            if (select.value !== unit) return;
-            colCfg.unit = unit;
+            if (select.value !== selected) return;
+            colCfg.unitIndex = index;
             colCfg.factor = factor;
-            ctx.table.redraw(true);
+
+            const column = ctx.table.getColumn(colCfg.field);
+            for (const cell of column.getCells()) {
+              cell.getElement().replaceChildren(colDef.formatter(cell));
+            }
+            column.setWidth(true);
+            ctx.table.getRows("visible").forEach(row => row.normalizeHeight());
           },
-          colCfg.unit
+          colCfg.unitIndex
         );
 
         wrap.appendChild(select);
@@ -226,16 +232,13 @@
       this.searchable = container.dataset.searchable !== "false";
       this.sortable = container.dataset.sortable !== "false";
 
-      this.columnConfigs = JSON.parse(container.dataset.columns).map(config => {
-        const unit = config.units?.[0];
-        return {
-          ...config,
-          display: config.display === undefined ? undefined : compileDisplay(config.display, config),
-          name: headers[config.index],
-          unit,
-          factor: unit ? config.map[unit] : 1
-        };
-      });
+      this.columnConfigs = JSON.parse(container.dataset.columns).map(config => ({
+        ...config,
+        display: config.display === undefined ? undefined : compileDisplay(config.display, config),
+        name: headers[config.index],
+        unitIndex: 0,
+        factor: config.units?.[0].factor ?? 1
+      }));
 
       if (this.columnConfigs.some(column => column.formula)) evaluateColumns(this.columnConfigs, this.rows);
 
