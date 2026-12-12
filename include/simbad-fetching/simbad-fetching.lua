@@ -35,18 +35,24 @@ local function save_simbad_thumbnail(oid, object)
     U.write_cache(name, jpeg)
 end
 
--- Queries exact catalog identifiers and their NAME aliases in a single TAP batch.
+-- Matches identifiers independently of case and spacing.
+local function identifier_key(name)
+    return name:gsub("%s+", ""):lower()
+end
+
+-- Queries catalog identifiers and their NAME aliases in a single TAP batch.
 local function fetch_simbad_batch(names, objects)
     local identifiers, labels = {}, {}
     for _, name in ipairs(names) do
         local aliases = { name }
-        if not name:match("^NAME ") then aliases[#aliases + 1] = "NAME " .. name end
+        if not name:upper():match("^NAME%s+") then aliases[#aliases + 1] = "NAME " .. name end
         for _, alias in ipairs(aliases) do
-            if not labels[alias] then
-                labels[alias] = {}
+            local key = identifier_key(alias)
+            if not labels[key] then
+                labels[key] = {}
                 identifiers[#identifiers + 1] = "'" .. alias:gsub("'", "''") .. "'"
             end
-            table.insert(labels[alias], name)
+            table.insert(labels[key], name)
         end
     end
 
@@ -65,7 +71,8 @@ local function fetch_simbad_batch(names, objects)
     local matches, ambiguous, fetched = {}, {}, {}
     for _, row in ipairs(result.data) do
         local oid, main_id = math.tointeger(row[2]), row[3]
-        if labels[row[1]] and oid and type(main_id) == "string" and main_id:find("%S") then
+        local requested = type(row[1]) == "string" and labels[identifier_key(row[1])]
+        if requested and oid and type(main_id) == "string" and main_id:find("%S") then
             local key = tostring(oid)
             if not objects[key] and not fetched[key] then
                 fetched[key] = {
@@ -82,7 +89,7 @@ local function fetch_simbad_batch(names, objects)
                     update_date = row[9]
                 }
             end
-            for _, name in ipairs(labels[row[1]]) do
+            for _, name in ipairs(requested) do
                 if matches[name] and matches[name] ~= key then ambiguous[name] = true end
                 matches[name] = key
             end
@@ -136,14 +143,29 @@ local function write_simbad_objects(objects)
     U.write_cache(CACHE_FILE, pandoc.pipe("jq", args, pandoc.json.encode(objects)))
 end
 
-local function index_sources(objects, path)
-    local by_name = {}
+-- Matches requested spellings against the aliases already in the catalog.
+local function index_sources(objects, path, names)
+    local by_key = {}
+    local function add(name, oid)
+        local key = identifier_key(name)
+        local existing = by_key[key]
+        if existing == nil then
+            by_key[key] = oid
+        elseif existing ~= oid then
+            by_key[key] = false
+        end
+    end
     for oid, object in pairs(objects) do
         if type(object.names) ~= "table" or type(object.main_id) ~= "string" or type(object.url) ~= "string" then
             error(string.format("[%s] Source %s in %s needs main_id, names, and url.", TAG, oid, path), 0)
         end
-        by_name[object.main_id] = by_name[object.main_id] or oid
-        for _, name in ipairs(object.names) do by_name[name] = oid end
+        add(object.main_id, oid)
+        for _, name in ipairs(object.names) do add(name, oid) end
+    end
+    local by_name = {}
+    for _, name in ipairs(names) do
+        local oid = by_key[identifier_key(name)]
+        if oid then by_name[name] = oid end
     end
     return by_name
 end
@@ -151,7 +173,7 @@ end
 local function load_simbad_objects(names, checked)
     local saved = U.read_cache(CACHE_FILE)
     local objects = saved and pandoc.json.decode(saved) or {}
-    local by_name = index_sources(objects, CACHE_FILE)
+    local by_name = index_sources(objects, CACHE_FILE, names)
     local updated, attempted = U.update_catalog(names, by_name, checked, function(batch)
         return fetch_simbad_batch(batch, objects)
     end, TAG, SIMBAD_LIMITS.batch_size)
@@ -189,7 +211,7 @@ local function resolve_sources(doc)
     if catalog then
         local path = pandoc.utils.stringify(catalog)
         objects = pandoc.json.decode(U.read_asset(path, TAG))
-        by_name = index_sources(objects, path)
+        by_name = index_sources(objects, path, names)
     end
 
     if online then
