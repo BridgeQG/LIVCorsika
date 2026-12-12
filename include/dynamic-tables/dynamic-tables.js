@@ -4,21 +4,20 @@
 
   const ENTRY_JOINER = ", ";
 
-  // Formats numeric values for display.
-  function formatNumber(number) {
+  // Selects scientific notation from the scaled magnitude before rounding.
+  function useScientific(number, [lower, upper]) {
     const abs = Math.abs(number);
-    return abs > 0 && (abs < 1e-3 || abs >= 1e4)
-      ? number.toExponential(2)
-      : String(Number(number.toFixed(4)));
+    return abs > 0 && (abs < lower || abs >= upper);
   }
 
   function compileDisplay(template, column) {
+    if (template === undefined) return;
     const context = `col ${column.index}, display`;
     const parts = [];
     let offset = 0;
-    let scientific = false;
-    let scientificDigits;
     let needsNumber = false;
+    let hasParts = false;
+    let mantissaDigits;
 
     for (const match of template.matchAll(/\{value([^{}]*)\}/g)) {
       const options = /^(?:\.sci\.([me]))?(?:,(\d+))?$/.exec(match[1]);
@@ -29,12 +28,12 @@
         throw new Error(`${context}: invalid decimal precision in ${match[0]}`);
       }
       if (component === "m" && digits !== undefined) {
-        if (scientificDigits !== undefined && scientificDigits !== digits) {
+        if (mantissaDigits !== undefined && mantissaDigits !== digits) {
           throw new Error(`${context}: use one mantissa precision per template`);
         }
-        scientificDigits = digits;
+        mantissaDigits = digits;
       }
-      scientific ||= component !== undefined;
+      hasParts ||= component !== undefined;
       needsNumber ||= component !== undefined || digits !== undefined;
       parts.push({ before: template.slice(offset, match.index), component, digits });
       offset = match.index + match[0].length;
@@ -47,21 +46,21 @@
     if (needsNumber && column.type !== "number") {
       throw new Error(`${context}: numeric placeholders require a numeric column`);
     }
-    return { parts, after: template.slice(offset), scientific, scientificDigits: scientificDigits ?? 2, needsNumber };
+    return { parts, after: template.slice(offset), needsNumber, hasParts, mantissaDigits: mantissaDigits ?? 2 };
   }
 
   function formatValue(column, value, factor) {
     if (value === null || value === undefined || value === "") return "";
-    const { display } = column;
     const number = column.type === "number" ? Number(value) * factor : NaN;
     const numeric = Number.isFinite(number);
-    if (!display) return numeric ? formatNumber(number) : String(value);
-    if (display.needsNumber && !numeric) return String(value);
+    const scientific = numeric && useScientific(number, column.decimalRange);
+    const display = column.display ?? (scientific ? column.scientificDisplay : column.decimalDisplay);
+    if (!numeric && (!display || display.needsNumber)) return String(value);
+
+    if (!display) return scientific ? number.toExponential(2) : String(Number(number.toFixed(4)));
 
     const bare = numeric && factor !== 1 ? String(number) : String(value);
-    const [mantissa, exponent] = display.scientific
-      ? number.toExponential(display.scientificDigits).split("e")
-      : [];
+    const [mantissa, exponent] = display.hasParts ? number.toExponential(display.mantissaDigits).split("e") : [];
     return display.parts.map(({ before, component, digits }) => {
       if (component === "m") return before + mantissa;
       if (component === "e") return before + Number(exponent);
@@ -227,18 +226,25 @@
     constructor(container) {
       this.container = container;
       const headers = JSON.parse(container.dataset.headers);
+      const decimalRange = JSON.parse(container.dataset.decRange);
       this.rows = JSON.parse(container.dataset.rows);
       this.perPage = parseInt(container.dataset.perpage, 10);
       this.searchable = container.dataset.searchable !== "false";
       this.sortable = container.dataset.sortable !== "false";
 
-      this.columnConfigs = JSON.parse(container.dataset.columns).map(config => ({
-        ...config,
-        display: config.display === undefined ? undefined : compileDisplay(config.display, config),
-        name: headers[config.index],
-        unitIndex: 0,
-        factor: config.units?.[0].factor ?? 1
-      }));
+      this.columnConfigs = JSON.parse(container.dataset.columns).map(config => {
+        const { template, dec, sci, "dec-range": range } = config.display ?? {};
+        return {
+          ...config,
+          display: compileDisplay(template, config),
+          decimalDisplay: compileDisplay(dec, config),
+          scientificDisplay: compileDisplay(sci, config),
+          name: headers[config.index],
+          decimalRange: range ?? decimalRange,
+          unitIndex: 0,
+          factor: config.units?.[0].factor ?? 1
+        };
+      });
 
       if (this.columnConfigs.some(column => column.formula)) evaluateColumns(this.columnConfigs, this.rows);
 

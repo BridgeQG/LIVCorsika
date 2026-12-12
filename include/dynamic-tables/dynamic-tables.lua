@@ -20,7 +20,8 @@ end
 local DEFAULTS = {
     searchable = true,
     sortable   = true,
-    per_page   = 15
+    per_page   = 15,
+    dec_range = {0.01, 100}
 }
 local SEPARATOR_ARGUMENT = [[%s*sep%s*:%s*(["'])(.-)%1%s*]]
 
@@ -58,25 +59,67 @@ local function parse_filter_choices(body, line)
     return choices
 end
 
+local function parse_dec_range(value)
+    local lower, upper = value:match("^%[([^,]+),([^,]+)%]$")
+    lower, upper = tonumber(lower), tonumber(upper)
+    assert(lower and upper and lower >= 0 and lower < upper and upper < math.huge,
+        string.format("[%s] Expected dec-range: [min, max] with finite 0 <= min < max (got '%s')", TAG, value))
+    return {lower, upper}
+end
+
+local function read_quoted(input)
+    local quote = input:sub(1, 1)
+    if quote == '"' or quote == "'" then return input:match("^(%b" .. quote .. quote .. ")()") end
+end
+
+-- Reads display arguments without splitting templates or ranges at their commas.
+local function read_display_args(input, line)
+    local args = {}
+    local message = string.format("[%s] Expected display(dec: \"...\", sci: \"...\", dec-range: [min, max]) in '%s'", TAG, line)
+    repeat
+        local key, start = input:match("^%s*([%w%-]+)%s*:%s*()")
+        assert(key and not args[key], message)
+        input = input:sub(start)
+        local value, finish
+        if key == "dec-range" then
+            value, finish = input:match("^(%b[])()")
+            assert(value, message)
+            args[key] = parse_dec_range(value)
+        else
+            value, finish = read_quoted(input)
+            assert((key == "dec" or key == "sci") and value, message)
+            args[key] = U.strip_quotes(value)
+        end
+        local delimiter, rest = input:sub(finish):match("^%s*([,)])(.*)$")
+        assert(delimiter, message)
+        if delimiter == ")" then return args, U.trim(rest) end
+        input = rest
+    until false
+end
+
 -- Reads one column option, keeping quoted text and parenthesized arguments intact.
-local function next_column_option(body)
+local function next_column_option(body, line)
     local key, rest = body:match("^([%w_]+)%s*(.*)$")
     if not key then return end
 
     local args
     if rest:sub(1, 1) == "(" then
         local finish
-        if key == "value" then
-            local _, _, end_of_args = rest:match("^%(" .. SEPARATOR_ARGUMENT .. "%)()")
-            finish = end_of_args
+        if key == "display" then
+            args, rest = read_display_args(rest:sub(2), line)
+        else
+            if key == "value" then
+                local _, _, end_of_args = rest:match("^%(" .. SEPARATOR_ARGUMENT .. "%)()")
+                finish = end_of_args
+            end
+            if not finish then
+                local _, end_of_args = rest:match("^(%b())()")
+                finish = end_of_args
+            end
+            if not finish then return key end
+            args = rest:sub(2, finish - 2)
+            rest = U.trim(rest:sub(finish))
         end
-        if not finish then
-            local _, end_of_args = rest:match("^(%b())()")
-            finish = end_of_args
-        end
-        if not finish then return key end
-        args = rest:sub(2, finish - 2)
-        rest = U.trim(rest:sub(finish))
     end
 
     local input = rest:match("^=%s*(.*)$")
@@ -84,7 +127,7 @@ local function next_column_option(body)
 
     local quote = input:sub(1, 1)
     if quote == '"' or quote == "'" then
-        local quoted, finish = input:match("^(%b" .. quote .. quote .. ")()")
+        local quoted, finish = read_quoted(input)
         if quoted then return key, args, quoted:sub(2, -2), input:sub(finish), true end
         return key
     end
@@ -110,7 +153,7 @@ local function parse_column_rule(line)
     local rule = { index = col_idx }
 
     while body ~= "" do
-        local key, args, value, rest, quoted = next_column_option(body)
+        local key, args, value, rest, quoted = next_column_option(body, line)
         assert(rest and (rest == "" or rest:match("^%s*,")),
             string.format("[%s] Invalid column option in '%s'", TAG, line))
         body = U.trim((rest:gsub("^%s*,", "")))
@@ -128,8 +171,10 @@ local function parse_column_rule(line)
             rule.value_is_text = quoted
             rule.value_separator = separator
         elseif key == "display" then
-            assert(not args and quoted, string.format("[%s] Expected display=\"...\" in '%s'", TAG, line))
-            rule.display = value
+            assert(not rule.display and not (args and value ~= nil),
+                string.format("[%s] Use either display=\"...\" or display(...) once in '%s'", TAG, line))
+            assert(args or quoted, string.format("[%s] Expected display=\"...\" or display(...) in '%s'", TAG, line))
+            rule.display = args or {template = value}
         elseif key == "title" then
             assert(value and not args, string.format("[%s] Expected title=... in '%s'", TAG, line))
             rule.title = value
@@ -150,9 +195,10 @@ local function parse_column_rule(line)
         elseif key == "filter" then
             assert(value == nil, string.format("[%s] Expected filter or filter(Label: value, ...) in '%s'", TAG, line))
             rule.filter = args and parse_filter_choices(args, line) or true
-        elseif key == "unsortable" or key == "sortable" then
-            assert(value == nil and not args, string.format("[%s] Use bare %s in '%s'", TAG, key, line))
-            rule.sortable = key == "sortable"
+        elseif key == "sortable" then
+            assert(not args and not quoted and (value == "true" or value == "false"),
+                string.format("[%s] Expected sortable=true or sortable=false in '%s'", TAG, line))
+            rule.sortable = value == "true"
         elseif key == "string" or key == "number" then
             assert(value == nil and not args, string.format("[%s] Use bare %s in '%s'", TAG, key, line))
             rule.type = key
@@ -169,7 +215,8 @@ local function default_table_options()
     return {
         searchable  = DEFAULTS.searchable,
         per_page    = DEFAULTS.per_page,
-        sortable    = DEFAULTS.sortable
+        sortable    = DEFAULTS.sortable,
+        dec_range   = DEFAULTS.dec_range
     }
 end
 
@@ -183,6 +230,7 @@ local function apply_table_option(opts, key, val)
     elseif key == "searchable" then opts.searchable = val ~= "false"
     elseif key == "per-page" then opts.per_page = tonumber(val:match("^[+-]?%d+"))
     elseif key == "sortable" then opts.sortable = val ~= "false"
+    elseif key == "dec-range" then opts.dec_range = parse_dec_range(val)
     end
 end
 
@@ -219,9 +267,14 @@ local function render_table(opts, columns_meta)
     if not headers then return end
 
     has_dynamic_table = true
-    local rules, columns, cells = {}, {}, pandoc.Blocks{}
+    local rules, displays, columns, cells = {}, {}, {}, pandoc.Blocks{}
     for _, rule in ipairs(columns_meta) do
         assert(rule.index < #headers, string.format("[%s] %s: no source field for col %d", TAG, opts.src, rule.index))
+        if rule.display then
+            assert(not displays[rule.index],
+                string.format("[%s] %s: use either display=\"...\" or display(...) once for col %d", TAG, opts.src, rule.index))
+            displays[rule.index] = rule.display
+        end
         rules[rule.index] = rule
     end
 
@@ -235,7 +288,10 @@ local function render_table(opts, columns_meta)
         column.field = field
         column.list = separator ~= nil
         headers[j] = column.title or headers[j]
-        column.math = U.has_math(headers[j]) or U.has_math(column.display)
+        local display = displays[index]
+        column.display = display
+        column.math = U.has_math(headers[j])
+            or (display and (U.has_math(display.template) or U.has_math(display.dec) or U.has_math(display.sci)))
 
         if value and not is_text then
             assert(column.type ~= "string", context .. " uses a numeric expression in a string column")
@@ -275,6 +331,8 @@ local function render_table(opts, columns_meta)
         column.type = column.type or ((column.formula or (numeric and has_number)) and "number" or "string")
         assert(not column.markup or column.type == "string", context .. " uses inline Markdown in a numeric column")
         assert(not column.units or column.type == "number", context .. " requires a numeric column for units(...)")
+        assert(not display or display.template or column.type == "number",
+            context .. " requires a numeric column for display(...)")
         column.value, column.value_is_text, column.value_separator, column.title = nil, nil, nil, nil
         has_table_math = has_table_math or column.math
         columns[j] = column
@@ -282,13 +340,14 @@ local function render_table(opts, columns_meta)
 
     for _, row in ipairs(rows) do row.fields = nil end
     local html = string.format(
-        '<div class="tabulator-container-wrap" data-headers="%s" data-rows="%s" data-columns="%s" data-searchable="%s" data-perpage="%s" data-sortable="%s"></div>',
+        '<div class="tabulator-container-wrap" data-headers="%s" data-rows="%s" data-columns="%s" data-searchable="%s" data-perpage="%s" data-sortable="%s" data-dec-range="%s"></div>',
         U.html_escape(pandoc.json.encode(headers)),
         U.html_escape(pandoc.json.encode(rows)),
         U.html_escape(pandoc.json.encode(columns)),
         tostring(opts.searchable),
         tostring(opts.per_page),
-        tostring(opts.sortable)
+        tostring(opts.sortable),
+        U.html_escape(pandoc.json.encode(opts.dec_range))
     )
 
     local table_block = pandoc.RawBlock("html", html)
