@@ -40,7 +40,7 @@ local function split_entries(raw, separator)
     return entries
 end
 
--- Parses named filter choices and their alternative match values
+-- Parses named filter choices and their alternative match values.
 local function parse_filter_choices(body, line)
     local choices = {}
     local message = string.format("[%s] Expected filter(Label: value | alternative, ...) in '%s'", TAG, line)
@@ -59,6 +59,7 @@ local function parse_filter_choices(body, line)
     return choices
 end
 
+-- Validates the bounds for ordinary decimal notation.
 local function parse_dec_range(value)
     local lower, upper = value:match("^%[([^,]+),([^,]+)%]$")
     lower, upper = tonumber(lower), tonumber(upper)
@@ -145,7 +146,6 @@ local function next_column_option(body, line)
     return key, args, U.trim(input), ""
 end
 
--- Parses per-column directives
 local function parse_column_rule(line)
     local col_idx = tonumber(line:match("^col%a*%s+(%d+)"))
     if not col_idx then return nil end
@@ -175,9 +175,9 @@ local function parse_column_rule(line)
                 string.format("[%s] Use either display=\"...\" or display(...) once in '%s'", TAG, line))
             assert(args or quoted, string.format("[%s] Expected display=\"...\" or display(...) in '%s'", TAG, line))
             rule.display = args or {template = value}
-        elseif key == "title" then
-            assert(value and not args, string.format("[%s] Expected title=... in '%s'", TAG, line))
-            rule.title = value
+        elseif key == "header" then
+            assert(value and not args, string.format("[%s] Expected header=... in '%s'", TAG, line))
+            rule.header = value
         elseif key == "units" then
             assert(args and value == nil,
                 string.format("[%s] Expected units(Unit: factor, ...) in '%s'", TAG, line))
@@ -210,7 +210,6 @@ local function parse_column_rule(line)
     return rule
 end
 
--- Creates default table configuration options
 local function default_table_options()
     return {
         searchable  = DEFAULTS.searchable,
@@ -220,13 +219,12 @@ local function default_table_options()
     }
 end
 
--- Applies a key-value option to a table options object
 local function apply_table_option(opts, key, val)
     key = U.trim(key):lower()
     val = U.trim(val)
     if val == "" then return end
     if key == "src" then opts.src = val
-    elseif key == "delimiter" or key == "comment" or key == "header" then opts[key] = val
+    elseif key == "delimiter" or key == "comment" or key == "header-row" then opts[key] = val
     elseif key == "searchable" then opts.searchable = val ~= "false"
     elseif key == "per-page" then opts.per_page = tonumber(val:match("^[+-]?%d+"))
     elseif key == "sortable" then opts.sortable = val ~= "false"
@@ -287,11 +285,10 @@ local function render_table(opts, columns_meta)
         local numeric, has_number = true, false
         column.field = field
         column.list = separator ~= nil
-        headers[j] = column.title or headers[j]
+        headers[j] = column.header or headers[j]
         local display = displays[index]
         column.display = display
-        column.math = U.has_math(headers[j])
-            or (display and (U.has_math(display.template) or U.has_math(display.dec) or U.has_math(display.sci)))
+        column.math = display and (U.has_math(display.template) or U.has_math(display.dec) or U.has_math(display.sci))
 
         if value and not is_text then
             assert(column.type ~= "string", context .. " uses a numeric expression in a string column")
@@ -333,8 +330,8 @@ local function render_table(opts, columns_meta)
         assert(not column.units or column.type == "number", context .. " requires a numeric column for units(...)")
         assert(not display or display.template or column.type == "number",
             context .. " requires a numeric column for display(...)")
-        column.value, column.value_is_text, column.value_separator, column.title = nil, nil, nil, nil
-        has_table_math = has_table_math or column.math
+        column.value, column.value_is_text, column.value_separator, column.header = nil, nil, nil, nil
+        has_table_math = has_table_math or column.math or U.has_math(headers[j])
         columns[j] = column
     end
 
@@ -357,7 +354,7 @@ local function render_table(opts, columns_meta)
     return {table_block, rendered_cells}
 end
 
--- Pandoc filter hook for shorthand '!dynamic-table: path' paragraphs
+-- Reads the one-line table directive.
 function Para(p)
     local src = U.directive(p, "dynamic-table")
     if not src then return nil end
@@ -366,7 +363,7 @@ function Para(p)
     return render_table(opts, {})
 end
 
--- Pandoc filter hook for literal table configuration blocks.
+-- Reads table and column options from a fenced block.
 function CodeBlock(el)
     if not el.classes:includes("dynamic-table") then return nil end
     local opts = default_table_options()

@@ -2,7 +2,7 @@
   if (window.__quartoDynamicTablesInit) return;
   window.__quartoDynamicTablesInit = true;
 
-  const ENTRY_JOINER = ", ";
+  const LIST_DISPLAY_SEPARATOR = ", ";
 
   // Selects scientific notation from the scaled magnitude before rounding.
   function useScientific(number, [lower, upper]) {
@@ -10,6 +10,7 @@
     return abs > 0 && (abs < lower || abs >= upper);
   }
 
+  // Parses display placeholders once per template.
   function compileDisplay(template, column) {
     if (template === undefined) return;
     const context = `col ${column.index}, display`;
@@ -69,10 +70,10 @@
   }
 
   function formatCellValue(column, value, factor = column.factor) {
-    return cellEntries(value).map(entry => formatValue(column, entry, factor)).filter(Boolean).join(ENTRY_JOINER);
+    return cellEntries(value).map(entry => formatValue(column, entry, factor)).filter(Boolean).join(LIST_DISPLAY_SEPARATOR);
   }
 
-  // Decorates rendered entries without replacing the links and spans produced by Quarto.
+  // Formats entries while preserving their Quarto links and spans.
   function formatRenderedCell(node, column) {
     const entries = Array.from(node.children);
     const { display, math } = column;
@@ -82,7 +83,7 @@
         entry.prepend(renderCellText(display.parts[0].before, math));
         entry.append(renderCellText(display.after, math));
       }
-      if (index > 0) node.append(ENTRY_JOINER);
+      if (index > 0) node.append(LIST_DISPLAY_SEPARATOR);
       node.append(entry);
     });
   }
@@ -116,7 +117,7 @@
     return label;
   }
 
-  // Builds a unified Bootstrap-styled select control for header filters and unit switchers
+  // Builds the select menu used for filters and unit switching.
   function createSelectMenu(options, onChange, selectedValue = "") {
     const select = document.createElement("select");
     select.className = "form-select form-select-sm tabulator-unified-select";
@@ -134,7 +135,6 @@
     return select;
   }
 
-  // Header controls composed with the column's display formatter.
   const ColumnFeatures = {
     filter: (colDef, colCfg, ctx) => {
       const options = [{ label: "All", value: "" }];
@@ -221,7 +221,6 @@
     }
   }
 
-  // Controller managing Tabulator lifecycle and table-specific rendering.
   class TabulatorTableController {
     constructor(container) {
       this.container = container;
@@ -256,10 +255,9 @@
       }
 
       this.table = null;
-      this.init();
     }
 
-    // Collects the math strings for one column.
+    // Collects cell math for the selected unit.
     columnMath(column, factor = column.factor) {
       const values = [];
       for (const row of this.rows) {
@@ -273,7 +271,7 @@
       return values.filter(value => MathRenderer.hasMath(value));
     }
 
-    // Hides the pagination footer when all active rows fit within the current page size
+    // Hides pagination when all filtered rows fit on one page.
     syncPagination() {
       if (!this.table) return;
       const footer = this.table.element?.querySelector(".tabulator-footer");
@@ -284,16 +282,15 @@
       footer.style.display = activeRows > pageSize ? "" : "none";
     }
 
-    // Synchronizes pagination visibility and multi-line row borders
     syncUI() {
       this.syncPagination();
       this.table?.getRows("visible").forEach(row => row.normalizeHeight());
     }
 
-    // Initializes math cache, Tabulator instance, and search filter
+    // Prepares math before Tabulator measures the cells.
     async init() {
-      const math = this.columnConfigs.filter(column => column.math).flatMap(column => {
-        const values = this.columnMath(column);
+      const math = this.columnConfigs.flatMap(column => {
+        const values = column.math ? this.columnMath(column) : [];
         if (MathRenderer.hasMath(column.name)) values.push(column.name);
         return values;
       });
@@ -389,9 +386,10 @@
   }
 
   function initDynamicTables() {
-    document.querySelectorAll(".tabulator-container-wrap").forEach(container => {
+    document.querySelectorAll(".tabulator-container-wrap").forEach(async container => {
       try {
-        new TabulatorTableController(container);
+        const controller = new TabulatorTableController(container);
+        await controller.init();
       } catch (error) {
         const message = document.createElement("p");
         message.className = "text-danger";

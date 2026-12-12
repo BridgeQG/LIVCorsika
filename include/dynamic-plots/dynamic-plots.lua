@@ -40,7 +40,7 @@ local FUNCTION_KEYS = {
 }
 
 local FILE_KEYS = {
-    src = true, delimiter = true, comment = true, header = true,
+    src = true, delimiter = true, comment = true, ["header-row"] = true,
     x = true, y = true, z = true, vars = true, sliders = true,
     label = true, mode = true, smooth = true, color = true
 }

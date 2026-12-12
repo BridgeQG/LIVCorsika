@@ -29,7 +29,7 @@ Write table options as `key: value` lines inside the block.
 - `src` sets the path to the data file (required).
 - `delimiter` sets the separator between fields. The default is a comma for CSV and one or more tabs for other files. Use `tab`, `space`, or `whitespace` for runs of tabs, spaces, or either. Quote a literal delimiter, as in `delimiter: ", "`. Use `delimiter: "\t"` for a single tab.
 - `comment` sets the marker for comment lines. It defaults to `#`. Use `comment: "%"` for a file with percent-sign comments.
-- `header` tells the reader where to find the headings. Use `first` (the default) to read them from the first row after comments and blank lines. Use `none` for a file that starts with data.
+- `header-row` controls how the reader treats the first record. Use `first` (the default) to read the headings from the first row after comments and blank lines. Use `none` to keep that row as data.
 - `searchable` shows or hides the search bar above the table (`true` or `false`, default `true`).
 - `sortable` enables or disables sorting across all columns (`true` or `false`, default `true`).
 - `per-page` sets the initial number of rows per page (default 15). The page controls appear when more rows are available.
@@ -53,7 +53,7 @@ Write column options on a `col N:` line. The first column is `col 0:`. Separate 
 
 ### Presentation
 
-- `title=...` sets the column heading. Quote headings that contain commas. Math also works, as in `title=$m$`.
+- `header=...` sets the displayed column heading. You can use it with either `header-row` setting. Quote headings that contain commas. Math also works, as in `header=$m$`.
 - `display="..."` formats each value shown in the cell. Use `{value}` to insert it into the template, as in `display="≈ {value}°"`. Use `{value,2}` to show a number with two decimal places. In a list cell, the template applies to each entry. Sorting and filtering still use the stored values.
 
   Use `display(dec: "...", sci: "...", dec-range: [min, max])` to choose a template by notation. Include the arguments you want to set. An omitted `dec` or `sci` template uses the built-in format for that form. For example, `display(dec: "${value,2}$", sci: "${value.sci.m,2} \cdot 10^{{value.sci.e}}$")` uses LaTeX in both cases. The mantissa defaults to two decimal places, and the exponent follows its rounding. Set `dec-range` inside `display(...)` to override the table range for that column.
@@ -70,7 +70,7 @@ src: data/Examples/example-table.csv
 delimiter: ", "
 per-page: 4
 col 1: value(sep: ";")="[{input}]{.simbad}"
-col 2: title=$\alpha$, units(deg: 1, arcsec: 3600), display="${value,2}$"
+col 2: header=$\alpha$, units(deg: 1, arcsec: 3600), display="${value,2}$"
 col 3: value="[@{input}]"
 ~~~
 ```
@@ -80,7 +80,7 @@ src: data/Examples/example-table.csv
 delimiter: ", "
 per-page: 4
 col 1: value(sep: ";")="[{input}]{.simbad}"
-col 2: title=$\alpha$, units(deg: 1, arcsec: 3600), display="${value,2}$"
+col 2: header=$\alpha$, units(deg: 1, arcsec: 3600), display="${value,2}$"
 col 3: value="[@{input}]"
 ~~~
 
@@ -99,7 +99,7 @@ sortable: false
 per-page: 4
 col 0: filter(Bursts: Gamma-ray burst, Blazars: Blazar, Other gamma-ray sources: Supernova remnant | Galactic gamma-ray source)
 col 1: value(sep: ";")="[{input}]{.simbad}"
-col 2: value={input}/15, title=$\alpha$, units(h: 1, deg: 15, arcsec: 54000), display(dec: "${value,2}$", sci: "${value.sci.m,2} \cdot 10^{{value.sci.e}}$", dec-range: [0.01, 1000]), sortable=true
+col 2: value={input}/15, header=$\alpha$, units(h: 1, deg: 15, arcsec: 54000), display(dec: "${value,2}$", sci: "${value.sci.m,2} \cdot 10^{{value.sci.e}}$", dec-range: [0.01, 1000]), sortable=true
 col 3: value="[@{input}]"
 ~~~
 ```
@@ -111,6 +111,6 @@ sortable: false
 per-page: 4
 col 0: filter(Bursts: Gamma-ray burst, Blazars: Blazar, Other gamma-ray sources: Supernova remnant | Galactic gamma-ray source)
 col 1: value(sep: ";")="[{input}]{.simbad}"
-col 2: value={input}/15, title=$\alpha$, units(h: 1, deg: 15, arcsec: 54000), display(dec: "${value,2}$", sci: "${value.sci.m,2} \cdot 10^{{value.sci.e}}$", dec-range: [0.01, 1000]), sortable=true
+col 2: value={input}/15, header=$\alpha$, units(h: 1, deg: 15, arcsec: 54000), display(dec: "${value,2}$", sci: "${value.sci.m,2} \cdot 10^{{value.sci.e}}$", dec-range: [0.01, 1000]), sortable=true
 col 3: value="[@{input}]"
 ~~~
