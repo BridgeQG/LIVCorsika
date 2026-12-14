@@ -18,13 +18,8 @@ local SIMBAD_FIELD_ORDER = {
     "ra_deg", "dec_deg", "redshift", "distance", "distance_unit", "update_date"
 }
 
--- Saves a survey cutout when a SIMBAD object first enters the cache.
-local function save_simbad_thumbnail(oid, object)
-    local name = THUMBNAIL_DIR .. "/" .. oid .. ".jpg"
-    local path = U.cache_path(name)
-    if not path or type(object.ra_deg) ~= "number" or type(object.dec_deg) ~= "number"
-        or pandoc.path.exists(path, "file") then return end
-
+-- Downloads and caches a survey cutout.
+local function save_simbad_thumbnail(name, object)
     local query = SKY_CUTOUT_QUERY .. string.format("&ra=%.10f&dec=%.10f", object.ra_deg, object.dec_deg)
     local jpeg = U.fetch_catalog(SKY_CUTOUT_API .. query, SKY_CUTOUT_LIMITS)
     if not jpeg or jpeg:sub(1, 3) ~= string.char(255, 216, 255) then
@@ -33,6 +28,7 @@ local function save_simbad_thumbnail(oid, object)
     end
 
     U.write_cache(name, jpeg)
+    return true
 end
 
 -- Matches identifiers independently of case and spacing.
@@ -98,19 +94,16 @@ local function fetch_simbad_batch(names, objects)
     for name, oid in pairs(matches) do
         if ambiguous[name] then
             matches[name] = nil
-        else
-            if not objects[oid] then
-                objects[oid] = fetched[oid]
-                save_simbad_thumbnail(oid, objects[oid])
-            end
+        elseif not objects[oid] then
+            objects[oid] = fetched[oid]
         end
     end
     return matches
 end
 
 -- Groups the names used on this page under their SIMBAD objects.
-local function group_simbad_objects(names, by_name, objects)
-    local page_objects = {}
+local function group_simbad_objects(names, by_name, objects, online_objects)
+    local page_objects, missing_thumbnails = {}, {}
     for _, name in ipairs(names) do
         local oid = by_name[name]
         if oid then
@@ -120,14 +113,38 @@ local function group_simbad_objects(names, by_name, objects)
                 for key, value in pairs(objects[oid]) do object[key] = value end
                 local thumbnail = THUMBNAIL_DIR .. "/" .. oid .. ".jpg"
                 local path = U.cache_path(thumbnail)
-                if path and pandoc.path.exists(path, "file") then
-                    object.thumbnail = pandoc.path.join({ quarto.project.offset, "cache", thumbnail }):gsub("\\", "/")
+                if path then
+                    local url = pandoc.path.join({ quarto.project.offset, "cache", thumbnail }):gsub("\\", "/")
+                    local source = online_objects[oid]
+                    if pandoc.path.exists(path, "file") then
+                        object.thumbnail = url
+                    elseif source and type(source.ra_deg) == "number" and type(source.dec_deg) == "number" then
+                        missing_thumbnails[#missing_thumbnails + 1] = {
+                            oid = oid, name = thumbnail, url = url, source = source
+                        }
+                    end
                 end
                 object.names = {}
                 page_objects[oid] = object
             end
             table.insert(object.names, name)
         end
+    end
+    if #missing_thumbnails > 0 then
+        U.with_catalog_checks("simbad-thumbnails", function(checked)
+            local attempted = false
+            for _, thumbnail in ipairs(missing_thumbnails) do
+                local oid = thumbnail.oid
+                if not checked[oid] then
+                    checked[oid] = true
+                    attempted = true
+                    if save_simbad_thumbnail(thumbnail.name, thumbnail.source) then
+                        page_objects[oid].thumbnail = thumbnail.url
+                    end
+                end
+            end
+            return nil, attempted
+        end)
     end
     return page_objects
 end
@@ -207,7 +224,7 @@ local function resolve_sources(doc)
     end})
     if #names == 0 then return end
 
-    local objects, by_name = {}, {}
+    local objects, by_name, online_objects = {}, {}, {}
     if catalog then
         local path = pandoc.utils.stringify(catalog)
         objects = pandoc.json.decode(U.read_asset(path, TAG))
@@ -223,6 +240,7 @@ local function resolve_sources(doc)
             local fetched = U.with_catalog_checks("simbad", function(checked)
                 return load_simbad_objects(missing, checked)
             end)
+            online_objects = fetched.objects
             for _, name in ipairs(missing) do
                 local oid = fetched.by_name[name]
                 by_name[name] = oid
@@ -231,7 +249,7 @@ local function resolve_sources(doc)
         end
     end
 
-    local page_objects = group_simbad_objects(names, by_name, objects)
+    local page_objects = group_simbad_objects(names, by_name, objects, online_objects)
     if not next(page_objects) then return end
 
     doc = doc:walk({Span = function(span)

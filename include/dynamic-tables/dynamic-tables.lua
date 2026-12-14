@@ -282,6 +282,7 @@ local function render_table(opts, columns_meta)
         local column = rules[index] or {index = index}
         local field = "col_" .. index
         local value, is_text, separator = column.value, column.value_is_text, column.value_separator
+        local markdown_template = is_text and value:gsub("^(%[%-?@){input}(%])$", "%1{{input}}%2")
         local numeric, has_number = true, false
         column.field = field
         column.list = separator ~= nil
@@ -305,7 +306,8 @@ local function render_table(opts, columns_meta)
                     entry = (value:gsub("{input}", function() return input end))
                     entries[k] = entry
                     local literal = input:gsub("  +", function(spaces) return ("&#32;"):rep(#spaces) end)
-                    local markdown = literal == input and entry or value:gsub("{input}", function() return literal end)
+                    local markdown = literal == input and markdown_template == value and entry
+                        or markdown_template:gsub("{input}", function() return literal end)
                     local inlines, markup = read_inline_markdown(markdown, context)
                     any_markup = any_markup or markup
                     rendered:insert(pandoc.Span(inlines))
