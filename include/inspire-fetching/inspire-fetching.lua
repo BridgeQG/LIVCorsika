@@ -8,7 +8,7 @@ local U = dofile(SCRIPT_DIR .. "../shared-utils.lua")
 local TAG = "inspire-fetching.lua"
 local API_URL = "https://inspirehep.net/api/literature"
 local CACHE_FILE = "inspire-fetching/references.bib"
-local REQUEST_LIMITS = { batch_size = 50, cooldown = 1, failure_cooldown = 5 }
+local REQUEST_LIMITS = { service = "INSPIRE", batch_size = 50, cooldown = 1, failure_cooldown = 5 }
 
 -- Indexes BibTeX entries by citation key using balanced-brace matching
 local function index_bibtex_entries(raw_bib, entries_by_key)
@@ -43,7 +43,7 @@ local function is_preprint(entry)
 end
 
 -- Retrieves a batch of citation records in BibTeX.
-local function fetch_inspire_batch(keys)
+local function fetch_inspire_batch(keys, state)
     local terms = {}
     for _, key in ipairs(keys) do
         local escaped = key:gsub('[\\"]', '\\%0')
@@ -51,20 +51,24 @@ local function fetch_inspire_batch(keys)
     end
     local url = API_URL .. "?q=" .. U.url_encode(table.concat(terms, " OR "))
         .. "&size=" .. tostring(#keys) .. "&format=bibtex"
-    local body = U.fetch_catalog(url, REQUEST_LIMITS)
-    if not body then return end
-
-    local records = {}
-    index_bibtex_entries(body, records)
-    return records
+    return U.fetch_catalog(url, REQUEST_LIMITS, state, function(body, mime)
+        local records = {}
+        index_bibtex_entries(body, records)
+        if body:find("%S") and not next(records) then
+            return nil, string.format("expected BibTeX, received %s (%d bytes)", mime, #body)
+        end
+        return records
+    end)
 end
 
-local function load_entries(keys, checked)
+local function load_entries(keys, state)
     local records = {}
     local saved = U.read_cache(CACHE_FILE)
     if saved then index_bibtex_entries(saved, records) end
 
-    local updated, attempted = U.update_catalog(keys, records, checked, fetch_inspire_batch, TAG, REQUEST_LIMITS.batch_size, is_preprint)
+    local updated, attempted = U.update_catalog(keys, records, state, function(batch)
+        return fetch_inspire_batch(batch, state)
+    end, TAG, REQUEST_LIMITS.batch_size, is_preprint)
     if U.cache_path(CACHE_FILE) and #updated > 0 then
         local keys_in_order, entries = {}, {}
         for key in pairs(records) do keys_in_order[#keys_in_order + 1] = key end
@@ -107,8 +111,8 @@ local function resolve_citations(doc)
     end
     if #missing == 0 then return end
 
-    local fetched = U.with_catalog_checks("inspire", function(checked)
-        return load_entries(missing, checked)
+    local fetched = U.with_catalog_checks("inspire", function(state)
+        return load_entries(missing, state)
     end)
     if fetched and #fetched > 0 then
         doc.meta.references = doc.meta.references or pandoc.MetaList{}

@@ -354,51 +354,71 @@ function U.write_cache(name, content)
     write_file(U.cache_path(name), content)
 end
 
--- Spaces requests across pages as well as within a page.
-function U.fetch_catalog(url, limits)
-    local ok, mime_or_error, body = pcall(pandoc.mediabag.fetch, url)
+local CATALOG_FAILURE_LIMIT = 3
+
+-- Spaces requests and pauses an unavailable service for the current build.
+function U.fetch_catalog(url, limits, state, decode, request)
+    if (state.failures or 0) >= CATALOG_FAILURE_LIMIT then return end
+
+    local ok, mime_or_error, body = pcall(request or pandoc.mediabag.fetch, url)
+    local result, reason
+    if ok then
+        result, reason = decode(body, mime_or_error)
+    else
+        reason = tostring(mime_or_error)
+    end
+
     local cooldown = (not ok and limits.failure_cooldown) or limits.cooldown
     if cooldown > 0 then pandoc.pipe("sleep", {tostring(cooldown)}, "") end
-    if ok then return body, mime_or_error end
-    return nil, tostring(mime_or_error)
+
+    state.failures = result and 0 or (state.failures or 0) + 1
+    if state.failures == CATALOG_FAILURE_LIMIT then
+        io.stderr:write(string.format("[%s] Warning: Pausing requests for this build after %d consecutive failures.\n",
+            limits.service, CATALOG_FAILURE_LIMIT))
+    end
+    return result, reason
 end
 
 -- Fetches each missing or refreshable key at most once in the current build.
-function U.update_catalog(keys, records, checked, fetch_batch, tag, batch_size, needs_refresh)
+function U.update_catalog(keys, records, state, fetch_batch, tag, batch_size, needs_refresh)
     local pending = {}
     for _, key in ipairs(keys) do
-        if not checked[key] and (not records[key] or (needs_refresh and needs_refresh(records[key]))) then
+        if not state.keys[key] and (not records[key] or (needs_refresh and needs_refresh(records[key]))) then
             pending[#pending + 1] = key
-            checked[key] = true
         end
     end
 
-    local updated = {}
+    local updated, attempted = {}, false
     for first = 1, #pending, batch_size do
         local last = math.min(first + batch_size - 1, #pending)
         local batch = { table.unpack(pending, first, last) }
-        local found = fetch_batch(batch)
-        if found then
-            for _, key in ipairs(batch) do
-                if found[key] and found[key] ~= records[key] then
-                    records[key] = found[key]
-                    updated[#updated + 1] = key
-                end
+        local found, reason = fetch_batch(batch)
+        if not found and not reason then break end
+
+        attempted = true
+        for _, key in ipairs(batch) do
+            state.keys[key] = true
+            if found and found[key] and found[key] ~= records[key] then
+                records[key] = found[key]
+                updated[#updated + 1] = key
             end
-        else
-            io.stderr:write(string.format("[%s] Warning: Catalog lookup failed for %s.\n", tag, table.concat(batch, ", ")))
+        end
+        if not found then
+            io.stderr:write(string.format("[%s] Warning: Catalog lookup failed for %s: %s\n",
+                tag, table.concat(batch, ", "), reason))
         end
     end
-    return updated, #pending > 0
+    return updated, attempted
 end
 
--- Shares lookup checks across documents during a deployment.
+-- Shares attempts and service failures across documents during a deployment.
 function U.with_catalog_checks(catalog, update)
     local path = U.cache_path("../checked.json")
     local saved = read_file(path)
     local checked = saved and pandoc.json.decode(saved) or {}
-    checked[catalog] = checked[catalog] or {}
-    local result, attempted = update(checked[catalog])
+    local state = checked[catalog] or {keys = {}}
+    checked[catalog] = state
+    local result, attempted = update(state)
     if path and attempted then
         write_file(path, pandoc.json.encode(checked))
     end

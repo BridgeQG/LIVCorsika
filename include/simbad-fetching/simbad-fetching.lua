@@ -11,22 +11,37 @@ local SKY_CUTOUT_API = "https://alasky.cds.unistra.fr/hips-image-services/hips2f
 local SKY_CUTOUT_QUERY = "?hips=CDS%2FP%2FDSS2%2Fcolor&width=480&height=240&projection=TAN&fov=0.25&format=jpg"
 local CACHE_FILE = "simbad-fetching/sources.json"
 local THUMBNAIL_DIR = "simbad-fetching/thumbnails"
-local SIMBAD_LIMITS = { batch_size = 25, cooldown = 0.5 }
-local SKY_CUTOUT_LIMITS = { cooldown = 1 }
+local SIMBAD_LIMITS = { service = "SIMBAD TAP", batch_size = 25, cooldown = 0.5 }
+local SKY_CUTOUT_LIMITS = { service = "CDS HiPS2FITS", cooldown = 1 }
 local SIMBAD_FIELD_ORDER = {
     "main_id", "names", "url", "otype", "object_type",
     "ra_deg", "dec_deg", "redshift", "distance", "distance_unit", "update_date"
 }
 
+-- Requests a cutout using curl's HTTPS client.
+local function request_thumbnail(url)
+    local response = pandoc.pipe("curl", {
+        "--fail", "--silent", "--show-error", "--http1.1",
+        "--connect-timeout", "10", "--max-time", "20",
+        "--write-out", "\n%{content_type}", "--", url
+    }, "")
+    local body, mime = response:match("^(.*)\n([^\r\n]*)$")
+    return mime, body
+end
+
 -- Downloads and caches a survey cutout.
-local function save_simbad_thumbnail(name, object)
+local function save_simbad_thumbnail(name, object, state)
     local query = SKY_CUTOUT_QUERY .. string.format("&ra=%.10f&dec=%.10f", object.ra_deg, object.dec_deg)
-    local jpeg, detail = U.fetch_catalog(SKY_CUTOUT_API .. query, SKY_CUTOUT_LIMITS)
-    if not jpeg or jpeg:sub(1, 3) ~= string.char(255, 216, 255) then
-        local reason = jpeg and string.format("expected JPEG, received %s (%d bytes)", detail, #jpeg) or detail
-        io.stderr:write(string.format("[%s] Warning: Could not download the sky thumbnail for %s: %s\n",
-            TAG, object.main_id, reason))
-        return
+    local jpeg, reason = U.fetch_catalog(SKY_CUTOUT_API .. query, SKY_CUTOUT_LIMITS, state, function(body, mime)
+        if body:sub(1, 3) == string.char(255, 216, 255) then return body end
+        return nil, string.format("expected JPEG, received %s (%d bytes)", mime, #body)
+    end, request_thumbnail)
+    if not jpeg then
+        if reason then
+            io.stderr:write(string.format("[%s] Warning: Could not download the sky thumbnail for %s: %s\n",
+                TAG, object.main_id, reason))
+        end
+        return nil, reason
     end
 
     U.write_cache(name, jpeg)
@@ -39,7 +54,7 @@ local function identifier_key(name)
 end
 
 -- Queries catalog identifiers and their NAME aliases in a single TAP batch.
-local function fetch_simbad_batch(names, objects)
+local function fetch_simbad_batch(names, objects, state)
     local identifiers, labels = {}, {}
     for _, name in ipairs(names) do
         local aliases = { name }
@@ -61,10 +76,12 @@ local function fetch_simbad_batch(names, objects)
                      LEFT JOIN mesDistance AS d ON b.oid = d.oidref AND d.dist IS NOT NULL AND d.unit <> ''
                      WHERE i.id IN (]] .. table.concat(identifiers, ", ") .. ") ORDER BY distance_position"
     local url = SIMBAD_URL .. "/sim-tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=json&QUERY=" .. U.url_encode(query)
-    local body = U.fetch_catalog(url, SIMBAD_LIMITS)
-    if not body then return end
-    local decoded, result = pcall(pandoc.json.decode, body)
-    if not decoded or type(result) ~= "table" or type(result.data) ~= "table" then return end
+    local result, reason = U.fetch_catalog(url, SIMBAD_LIMITS, state, function(body, mime)
+        local decoded, response = pcall(pandoc.json.decode, body)
+        if decoded and type(response) == "table" and type(response.data) == "table" then return response end
+        return nil, string.format("expected TAP JSON with a data array, received %s (%d bytes)", mime, #body)
+    end)
+    if not result then return nil, reason end
 
     local matches, ambiguous, fetched = {}, {}, {}
     for _, row in ipairs(result.data) do
@@ -133,16 +150,16 @@ local function group_simbad_objects(names, by_name, objects, online_objects)
         end
     end
     if #missing_thumbnails > 0 then
-        U.with_catalog_checks("simbad-thumbnails", function(checked)
+        U.with_catalog_checks("simbad-thumbnails", function(state)
             local attempted = false
             for _, thumbnail in ipairs(missing_thumbnails) do
                 local oid = thumbnail.oid
-                if not checked[oid] then
-                    checked[oid] = true
+                if not state.keys[oid] then
+                    local saved, reason = save_simbad_thumbnail(thumbnail.name, thumbnail.source, state)
+                    if not saved and not reason then break end
+                    state.keys[oid] = true
                     attempted = true
-                    if save_simbad_thumbnail(thumbnail.name, thumbnail.source) then
-                        page_objects[oid].thumbnail = thumbnail.url
-                    end
+                    if saved then page_objects[oid].thumbnail = thumbnail.url end
                 end
             end
             return nil, attempted
@@ -189,12 +206,12 @@ local function index_sources(objects, path, names)
     return by_name
 end
 
-local function load_simbad_objects(names, checked)
+local function load_simbad_objects(names, state)
     local saved = U.read_cache(CACHE_FILE)
     local objects = saved and pandoc.json.decode(saved) or {}
     local by_name = index_sources(objects, CACHE_FILE, names)
-    local updated, attempted = U.update_catalog(names, by_name, checked, function(batch)
-        return fetch_simbad_batch(batch, objects)
+    local updated, attempted = U.update_catalog(names, by_name, state, function(batch)
+        return fetch_simbad_batch(batch, objects, state)
     end, TAG, SIMBAD_LIMITS.batch_size)
     for _, name in ipairs(updated) do
         table.insert(objects[by_name[name]].names, name)
@@ -239,8 +256,8 @@ local function resolve_sources(doc)
             if not by_name[name] then missing[#missing + 1] = name end
         end
         if #missing > 0 then
-            local fetched = U.with_catalog_checks("simbad", function(checked)
-                return load_simbad_objects(missing, checked)
+            local fetched = U.with_catalog_checks("simbad", function(state)
+                return load_simbad_objects(missing, state)
             end)
             online_objects = fetched.objects
             for _, name in ipairs(missing) do
