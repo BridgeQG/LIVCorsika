@@ -60,84 +60,35 @@
     "href": "doc/Examples/example3.html",
     "title": "How to make dynamic tables",
     "section": "",
-    "text": "Standard Markdown tables, as shown in the Quarto Markdown Guide, work well for small static datasets. For larger scientific tables requiring live search, sorting, unit conversions, LaTeX math, or literature references, this template provides a custom dynamic-tables filter that renders interactive Tabulator tables directly from .csv files."
+    "text": "Standard Markdown tables, as shown in the Quarto Markdown Guide, work well for small static datasets. For larger tables that readers need to search, sort, or filter, this template provides the dynamic-tables filter. It reads data from CSV, TSV, and other delimited text files."
   },
   {
     "objectID": "doc/Examples/example3.html#global-options",
     "href": "doc/Examples/example3.html#global-options",
     "title": "How to make dynamic tables",
     "section": "Global Options",
-    "text": "Global Options\nGlobal options are specified as key: value pairs at the top of the block:\n\nsrc: Path to the input .csv file (required).\nsearchable: Shows or hides the full-row search bar above the table (true or false, default true).\nsortable: Enables or disables sorting across all columns (true or false, default true).\nper-page: Sets the initial number of rows per page (default 15, with a selector for 10, 15, 25, and 50 rows). The pagination footer hides automatically whenever the active row count fits within one page.\nshow-biblio controls the Table references list for tables with an inspire column. Use hidden to keep only the citation previews (the default), collapsed to show a heading that readers can open, or expanded to open the list on page load."
+    "text": "Global Options\nWrite table options as key: value lines inside the block.\n\nsrc sets the path to the data file (required).\ndelimiter sets the separator between fields. The default is a comma for CSV and one or more tabs for other files. Use tab, space, or whitespace for runs of tabs, spaces, or either. Quote a literal delimiter, as in delimiter: \", \". Use delimiter: \"\\t\" for a single tab.\ncomment sets the marker for comment lines. It defaults to #. Use comment: \"%\" for a file with percent-sign comments.\nheader-row defaults to true, which reads column headings from the first record after comments and blank lines. Use header-row: false to keep that record as data.\nsearchable shows or hides the search bar above the table (true or false, default true).\nsortable enables or disables sorting across all columns (true or false, default true).\nper-page sets the initial number of rows per page (default 15). The page controls appear when more rows are available.\ndec-range: [min, max] sets when numbers use ordinary decimals. The default is [0.01, 100]. Nonzero magnitudes below the lower cutoff or at least the upper cutoff use scientific notation. The rule applies to the whole table, after any unit conversion."
   },
   {
     "objectID": "doc/Examples/example3.html#column-options",
     "href": "doc/Examples/example3.html#column-options",
     "title": "How to make dynamic tables",
     "section": "Column Options",
-    "text": "Column Options\nIndividual columns are configured with col N:, using a 0-based index (col 0: is the first column, col 1: is the second, and so on). Multiple properties for the same column are separated by commas:\n\nheader=...: Replaces the CSV header title. Enclose the title in quotes (\"...\" or '...') if it contains commas; inline math expressions (such as header=$m$) are also supported when latex or latexnum is active (see below).\nnumber / string: Enforces numeric or alphabetical sorting instead of auto-detection (empty cells always sort to the bottom). Numeric columns automatically format extreme magnitudes (\\(\\vert{}x\\vert{} &lt; 10^{-3}\\) or \\(\\vert{}x\\vert{} \\ge 10^4\\)) in exponential notation.\nsortable / unsortable: Overrides the global sortable setting for that column.\nlatex: Renders any LaTeX math syntax ($ ... $, $$ ... $$, \\( ... \\), or \\[ ... \\]) in both the column header and cell text via MathJax or KaTeX.\ndropdown adds a filter menu to the column header. By default, it builds the menu from the distinct values in the column and matches each choice against the whole cell. To name your own choices, write dropdown(Label: value, Other label: first | second). Separate choices with commas and alternative matches with |. With named choices, the filter checks each comma-separated value in a cell and includes the row if any value matches the selected choice.\n\n~~~ {.dynamic-table}\nsrc: data/Examples/example-table.csv\nsearchable: true\nper-page: 4\ncol 0: header=\"Sector\", dropdown\ncol 1: header=\"Particle\", latex\ncol 2: header=\"Mass [GeV]\", number\ncol 3: header=\"Discovery\", unsortable\n~~~"
+    "text": "Column Options\nWrite column options on a col N: line. The first column is col 0:. Separate options on the same line with commas.\n\nValues\n\nvalue=... sets the value used for display, sorting, and filtering. Use {input} for the value read from the file.\nWrite an unquoted formula for a numeric transformation, as in value=1/{input}. Formulas use the same math functions as dynamic plots. A blank input or a nonfinite result leaves the entry empty.\nUse a quoted template for text or inline Markdown. For example, value=\"[@{input}]\" makes a citation from a bibliography key, and value=\"[{input}]{.simbad}\" looks up a source by name. Both use the same citation and source previews as the text.\nUse value(sep: \";\") for fields that contain several entries. Add a formula or template after = to apply it to each entry, as in value(sep: \";\")=\"[GRB {input}]{.simbad}\" for a list of burst numbers.\nnumber and string choose numeric or alphabetical sorting. The table normally detects the type from the values.\n\n\n\nPresentation\n\nheader=... sets the displayed column heading. You can use it with either header-row setting. Quote headings that contain commas. Math also works, as in header=$m$.\ndisplay=\"...\" formats each value shown in the cell. Use {value} to insert it into the template, as in display=\"≈ {value}°\". Use {value,2} to show a number with two decimal places. In a list cell, the template applies to each entry. Sorting and filtering still use the stored values.\nUse display(dec: \"...\", sci: \"...\", dec-range: [min, max]) to choose a template by notation. Include the arguments you want to set. An omitted dec or sci template uses the built-in format for that form. For example, display(dec: \"${value,2}$\", sci: \"${value.sci.m,2} \\cdot 10^{{value.sci.e}}$\") uses LaTeX in both cases. The mantissa defaults to two decimal places, and the exponent follows its rounding. Set dec-range inside display(...) to override the table range for that column.\nGive each column one display option, using either display=\"...\" or display(...). To change only the cutoffs, use display(dec-range: [0.1, 1000]).\nunits(deg: 1, arcsec: 3600) adds a unit selector to a numeric column. Each choice gives a label and a positive, finite multiplier. The first choice is selected on page load. The table scales the number before applying display=.\n\nSwitch between degrees and arcseconds in the right ascension column below. The display template uses two decimal places in either unit. When a cell lists several source names, each name gets its own link.\n~~~ {.dynamic-table}\nsrc: data/Examples/example-table.csv\ndelimiter: \", \"\nper-page: 4\ncol 1: value(sep: \";\")=\"[{input}]{.simbad}\"\ncol 2: header=$\\alpha$, units(deg: 1, arcsec: 3600), display=\"${value,2}$\"\ncol 3: value=\"[@{input}]\"\n~~~\n\n\n\nCrab NebulaM 1\n\n\nGRB 140206A\n\n\nLHAASO J2032+4102\n\n\nMrk 501\n\n\nPKS 2155-304\n\n\n[1]\n\n\n[2]\n\n\n[3]\n\n\n[4]\n\n\n[5]\n\n\n\n\nInteraction\n\nsortable=true and sortable=false override the table’s sorting setting for one column.\nfilter builds a menu from the distinct values in the column. To supply your own choices, write filter(Label: value, Other label: first | second). The second choice matches either first or second. In a list cell, a match on any entry keeps the row visible.\n\nUse a named filter when several values belong under one choice. Here, Other gamma-ray sources includes the supernova remnant and the Galactic gamma-ray source. Right ascension starts in hours and uses scientific notation when you switch to arcseconds. The column sets its own cutoffs and uses \\cdot in the scientific template. Set sortable: false for the table and sortable=true on right ascension to let readers sort only by that column.\n~~~ {.dynamic-table}\nsrc: data/Examples/example-table.csv\ndelimiter: \", \"\nsortable: false\nper-page: 4\ncol 0: filter(Bursts: Gamma-ray burst, Blazars: Blazar, Other gamma-ray sources: Supernova remnant | Galactic gamma-ray source)\ncol 1: value(sep: \";\")=\"[{input}]{.simbad}\"\ncol 2: value={input}/15, header=$\\alpha$, units(h: 1, deg: 15, arcsec: 54000), display(dec: \"${value,2}$\", sci: \"${value.sci.m,2} \\cdot 10^{{value.sci.e}}$\", dec-range: [0.01, 1000]), sortable=true\ncol 3: value=\"[@{input}]\"\n~~~\n\n\n\nCrab NebulaM 1\n\n\nGRB 140206A\n\n\nLHAASO J2032+4102\n\n\nMrk 501\n\n\nPKS 2155-304\n\n\n[1]\n\n\n[2]\n\n\n[3]\n\n\n[4]\n\n\n[5]\n\n\n\n\n\n\\(\\)"
   },
   {
-    "objectID": "doc/Examples/example3.html#scientific-units-latex-math-numbers-and-inspire-hep-citations",
-    "href": "doc/Examples/example3.html#scientific-units-latex-math-numbers-and-inspire-hep-citations",
-    "title": "How to make dynamic tables",
-    "section": "Scientific Units, LaTeX Math Numbers, and INSPIRE-HEP Citations",
-    "text": "Scientific Units, LaTeX Math Numbers, and INSPIRE-HEP Citations\nUse these column options for units, scientific notation, and catalog links:\n\nunits(Unit1: factor1, Unit2: factor2, ...): Implies number and adds a unit selector to the column header. The first unit listed is active by default; selecting another unit multiplies every numeric cell in the column by its conversion factor.\nlatexnum: Implies both number and latex. It displays numeric cells as inline math using the same magnitude thresholds as number. For example, 1.057e-4 displays as \\(1.06 \\times 10^{-4}\\). The formatting updates when the user switches units.\ninspire implies string and takes bare INSPIRE-HEP citation keys such as ReyesHung:2023udr. Separate multiple keys with commas or semicolons. If you use commas, quote the entire CSV field. Hover over a resolved key for Quarto’s citation preview. Click it to jump to its entry in the table’s reference list. With show-biblio: hidden, clicking opens the preview. Each table’s references use the document’s citation style. Citations in the main text [1] use the page bibliography.\nsimbad implies string and takes one astronomical object name or catalog identifier per cell. For example, use col 0: header=\"Source\", simbad for a first column containing names such as Crab Nebula or GRB 221009A. When SIMBAD finds an unambiguous match, hover over the name or click it to see the object details. The canonical name in the preview links to SIMBAD. Names that refer to the same object appear in each other’s previews when they occur in the same table. Unresolved names stay as plain text.\n\n~~~ {.dynamic-table}\nsrc: data/Examples/example-table.csv\nsearchable: true\nper-page: 4\nshow-biblio: expanded\ncol 0: header=\"Sector\", dropdown\ncol 1: header=\"Particle\", latex\ncol 2: header=$m$, latexnum, units(GeV: 1, MeV: 1e3, TeV: 1e-3)\ncol 3: header=\"Discovery\", inspire, unsortable\n~~~\n\n\nTable references\n\n\n[1] Neddermeyer S H and Anderson C D 1937 Note\non the Nature of Cosmic Ray Particles Phys. Rev.\n51 884–6\n\n\n[2] Perl M L et al 1975\nEvidence for Anomalous Lepton Production in e+ - e-\nAnnihilation Phys. Rev. Lett. 35\n1489–92\n\n\n[3] Abe F et al 1995 Observation of top quark production in p̄p collisions\nPhys. Rev. Lett. 74 2626–31\n\n\n[4] Arnison G et al\n1983 Experimental Observation of Isolated Large Transverse\nEnergy Electrons with Associated Missing Energy at $\\sqrt{s}= 540$ GeV Phys.\nLett. B 122 103–16\n\n\n[5] Arnison G et al\n1983 Experimental Observation of Lepton Pairs of Invariant\nMass Around 95-GeV/c2 at the CERN SPS\nCollider Phys. Lett. B 126\n398–410\n\n\n[6] Aad G et al 2012 Observation of a new particle in the search for the\nStandard Model Higgs boson with the ATLAS detector at the LHC\nPhys. Lett. B 716 1–29\n\n\n[7] Chatrchyan S et al\n2012 Observation of a New Boson at a Mass of 125 GeV with the\nCMS Experiment at the LHC Phys. Lett. B\n716 30–61\n\n\n\n\nNeddermeyer:1937md\n\n\nPerl:1975bf\n\n\nHerb:1977ek\n\n\nCDF:1995wbb\n\n\nUA1:1983crd\n\n\nUA1:1983mne\n\n\nATLAS:2012yve,\nCMS:2012qbp\n\n\n\n\n\n\n\\(\\)"
-  },
-  {
-    "objectID": "doc/Examples/example5.html",
-    "href": "doc/Examples/example5.html",
-    "title": "How to make dynamic diagrams",
+    "objectID": "doc/Examples/example6.html",
+    "href": "doc/Examples/example6.html",
+    "title": "How to look up references and sources",
     "section": "",
-    "text": "Mermaid diagrams, as shown in the Quarto Markdown Guide, work well for showing the steps of a procedure or outlining a few related ideas. For diagrams that readers need to zoom into or explore one connection at a time, this template provides the dynamic-diagrams filter. It can also draw a map of the articles in a folder from the links between them."
+    "text": "When you cite a paper or mention an astronomical object, Quarto can look up the details during rendering. The inspire-fetching filter adds missing references from INSPIRE-HEP, and the simbad-fetching filter adds previews for objects found in SIMBAD. On GitHub Pages, the deployment saves downloaded records for later builds. You can also use citations and source previews in dynamic tables."
   },
   {
-    "objectID": "doc/Examples/example5.html#diagram-options",
-    "href": "doc/Examples/example5.html#diagram-options",
-    "title": "How to make dynamic diagrams",
-    "section": "Diagram Options",
-    "text": "Diagram Options\nWrite options as key: value lines inside the block.\n\ndirection applies to flow. Use vertical for top to bottom (the default) or horizontal for left to right.\nhighlight controls which arrows light up when you hover over a node. Use incoming for arrows pointing to it, outgoing for arrows leaving it, or all for both (the default).\nsize controls how arrows affect node size. The default is uniform for diagrams you write and incoming for folder maps.\n\nsize: uniform uses the standard dimensions for each shape.\nsize: incoming counts arrows pointing to a node.\nsize: outgoing counts arrows leaving a node.\nsize: total adds the incoming and outgoing counts.\nsize: net subtracts the outgoing count from the incoming count. A node with three incoming and one outgoing arrow gets a score of 2. A node with equal counts gets a score of 0.\n\nRepeated links between the same two nodes in the same direction count once.\nwidth and height set the diagram frame in whole pixels (at least 200). By default, the frame uses the available width and is 400 pixels high. When you set a width, the frame is centered and shrinks to fit on narrower screens.\n\nGive a diagram an ID, as in ~~~ {#procedure .dynamic-diagram}, to link to it from elsewhere on the page."
-  },
-  {
-    "objectID": "doc/Examples/example5.html#node-options",
-    "href": "doc/Examples/example5.html#node-options",
-    "title": "How to make dynamic diagrams",
-    "section": "Node Options",
-    "text": "Node Options\nWhen writing nodes yourself, put attributes in braces after a node name, on either end of an arrow or on a line of its own. Separate multiple attributes with spaces, as in {shape=\"ellipse\" color=\"#7aa6da\"}. For example, Measurements {shape=\"box\"} adds a node with no arrows. The same name refers to the same node throughout the block. When you set an attribute more than once, its last value is used and the other attributes keep their values.\n\nshape accepts box (a rounded rectangle), circle, ellipse, or diamond. Nodes you write use box by default, and folder maps use circle.\ncolor sets the fill. Automatic fills blend the site’s link color or the map’s depth color with the page background. An explicit fill, such as color=\"#7aa6da\", stays the same when the page theme changes. Use a three- or six-digit hex color in quotes.\nborder-color overrides the border shade derived from the fill. Use the same hex format as for color. The text also takes its color from the fill.\nborder-width sets the outline width in pixels (default 1.5). Use border-width=\"0\" to hide the outline.\nurl opens a link when the reader clicks the node. Use a page-relative URL, a fragment such as url=\"#procedure\", or a full web address."
-  },
-  {
-    "objectID": "doc/Examples/example5.html#mapping-a-folder",
-    "href": "doc/Examples/example5.html#mapping-a-folder",
-    "title": "How to make dynamic diagrams",
-    "section": "Mapping a Folder",
-    "text": "Mapping a Folder\nWith layout: network, set source to a folder path relative to the Quarto project. For example, source: doc maps the .qmd articles under doc/. The map draws arrows from the links between articles in that folder. Each node shows the article’s title from its YAML header, or the file name without .qmd when the article has no title. Click a node to open its article.\nNodes are colored by folder depth. Depth 1 contains the articles directly inside the selected folder, and depth 2 contains the articles one subfolder down.\nWhen nodes are sized by their links, each depth gets its own size range. Shallower nodes get the larger sizes. Within a depth, higher link counts make a node larger, with the first few links having the most effect. With size: net, a node with equal incoming and outgoing counts gets the middle of its depth’s area range. More incoming than outgoing links make it larger, and more outgoing than incoming links make it smaller. Use size: uniform to give nodes of the same shape the same size at every depth.\n\nStyling with Selection Rules\nUse selection rules to style groups of nodes. Start with depth N: followed by attributes in braces to set the base styling for all nodes at that depth. To mark an exception or highlight a group of articles, give those articles a style name with diagram in their YAML headers. Here is the full header of this page.\n---\ntitle: 'How to create dynamic diagrams'\ndiagram: mytag\n---\nAdd style NAME: to the map block, using the same name as in the article header and putting the attributes in braces. Both kinds of rule accept shape, color, border-color, and border-width. Names can contain letters, digits, underscores, and hyphens. Start the name with a letter, digit, or underscore.\nThe map applies the depth rule first, then replaces any properties set by the named style. If a map has no rule for the article’s style name, the node keeps its depth styling.\nThe map below sizes nodes by incoming links and uses green circles for the articles directly inside doc/Examples. The mytag style changes this page’s node to amber while keeping its circle shape.\n~~~ {.dynamic-diagram}\nlayout: network\nsource: doc/Examples\nsize: incoming\nhighlight: incoming\ndepth 1: {shape=\"circle\" color=\"#6eea9a\"}\nstyle mytag: {color=\"#ffb73b\" border-width=4}\n~~~\n\n\n\n\n\n\n\\(\\)"
-  },
-  {
-    "objectID": "doc/materials.html",
-    "href": "doc/materials.html",
-    "title": "Materials",
-    "section": "",
-    "text": "Meeting recordings\n\nPending…\n\n\n\nSlides\n\nZaragoza group model\nIarly et al. Bethe-Heitler proposal\n\n\n\nPapers\n\nCORSIKA 8 [1]\nPapers [2] [3] [4]\nToya papers [5] [6]\n\n\n\n\n\n\n\nReferences\n\n[1] Alameddine J-M et al 2026 CORSIKA 8: A general framework for particle cascade simulations Astropart. Phys. 182 103265\n\n\n[2] Rubtsov G, Satunin P and Sibiryakov S 2014 Prospective constraints on Lorentz violation from ultrahigh-energy photon detection Phys. Rev. D 89 123011\n\n\n[3] Martynenko N S, Rubtsov G I, Satunin P S, Sharofeev A K and Troitsky S V 2026 Constraining Lorentz invariance violation from the depth of air-shower maximum\n\n\n[4] Martynenko N S, Rubtsov G I, Satunin P S, Sharofeev A K and Troitsky S V 2025 Hypothetical Lorentz invariance violation and the muon content of extensive air showers Phys. Rev. D 111 063010\n\n\n[5] Anon 2004 Cross section data for electron–positron pair production by photons: A status report Nuclear Instruments and Methods in Physics Research Section B: Beam Interactions with Materials and Atoms 213 1–9\n\n\n[6] Tsai Y-S 1974 Pair production and bremsstrahlung of charged leptons Rev. Mod. Phys. 46 815–51"
-  },
-  {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About",
-    "section": "",
-    "text": "cattrima\n    MKReyesH"
-  },
-  {
-    "objectID": "about.html#ai-assistance",
-    "href": "about.html#ai-assistance",
-    "title": "About",
-    "section": "AI assistance",
-    "text": "AI assistance\nGemini for Education, accessed through a university Google Workspace for Education account, and ChatGPT, accessed through ChatGPT for Academic Researchers, assisted with writing and revising the template’s filters."
-  },
-  {
-    "objectID": "doc/meetings.html",
-    "href": "doc/meetings.html",
-    "title": "Meetings",
-    "section": "",
-    "text": "13/11/2026: Indico\n04/12/2026: Indico"
+    "objectID": "doc/Examples/example6.html#local-source-catalog",
+    "href": "doc/Examples/example6.html#local-source-catalog",
+    "title": "How to look up references and sources",
+    "section": "Local Source Catalog",
+    "text": "Local Source Catalog\nTo use your own catalog, set its path in _quarto.yml.\nsource-catalog: data/sources.json\nGive each object an ID, a main name, a list of aliases, and a URL. You can also include details such as the object type, coordinates, distance, and redshift. For example, you could add the Crab Nebula as follows.\n{\n  \"795871\": {\n    \"main_id\": \"M   1\",\n    \"names\": [\"Crab Nebula\"],\n    \"url\": \"https://simbad.cfa.harvard.edu/simbad/sim-id?Ident=M%20%20%201\",\n    \"object_type\": \"Supernova remnant\",\n    \"ra_deg\": 83.6324,\n    \"dec_deg\": 22.0174,\n    \"distance\": 2,\n    \"distance_unit\": \"kpc\"\n  }\n}"
   },
   {
     "objectID": "doc/Examples/example1.html",
@@ -159,6 +110,62 @@
     "title": "How to write in Quarto Markdown",
     "section": "Footnotes",
     "text": "Footnotes\n\n\nFor example, this is a footnote.↩︎"
+  },
+  {
+    "objectID": "doc/meetings.html",
+    "href": "doc/meetings.html",
+    "title": "Meetings",
+    "section": "",
+    "text": "13/11/2026: Indico\n04/12/2026: Indico"
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About",
+    "section": "",
+    "text": "cattrima\n    MKReyesH"
+  },
+  {
+    "objectID": "about.html#ai-assistance",
+    "href": "about.html#ai-assistance",
+    "title": "About",
+    "section": "AI assistance",
+    "text": "AI assistance\nGemini for Education, accessed through a university Google Workspace for Education account, and ChatGPT, accessed through ChatGPT for Academic Researchers, assisted with writing and revising the template’s filters."
+  },
+  {
+    "objectID": "doc/materials.html",
+    "href": "doc/materials.html",
+    "title": "Materials",
+    "section": "",
+    "text": "Meeting recordings\n\nPending…\n\n\n\nSlides\n\nZaragoza group model\nIarly et al. Bethe-Heitler proposal\n\n\n\nPapers\n\nCORSIKA 8 [1]\nPapers [2] [3] [4]\nToya papers [5] [6]\n\n\n\n\n\n\n\nReferences\n\n[1] Alameddine J-M et al 2026 CORSIKA 8: A general framework for particle cascade simulations Astropart. Phys. 182 103265\n\n\n[2] Rubtsov G, Satunin P and Sibiryakov S 2014 Prospective constraints on Lorentz violation from ultrahigh-energy photon detection Phys. Rev. D 89 123011\n\n\n[3] Martynenko N S, Rubtsov G I, Satunin P S, Sharofeev A K and Troitsky S V 2026 Constraining Lorentz invariance violation from the depth of air-shower maximum\n\n\n[4] Martynenko N S, Rubtsov G I, Satunin P S, Sharofeev A K and Troitsky S V 2025 Hypothetical Lorentz invariance violation and the muon content of extensive air showers Phys. Rev. D 111 063010\n\n\n[5] Anon 2004 Cross section data for electron–positron pair production by photons: A status report Nuclear Instruments and Methods in Physics Research Section B: Beam Interactions with Materials and Atoms 213 1–9\n\n\n[6] Tsai Y-S 1974 Pair production and bremsstrahlung of charged leptons Rev. Mod. Phys. 46 815–51"
+  },
+  {
+    "objectID": "doc/Examples/example5.html",
+    "href": "doc/Examples/example5.html",
+    "title": "How to make dynamic diagrams",
+    "section": "",
+    "text": "Mermaid diagrams, as shown in the Quarto Markdown Guide, work well for showing the steps of a procedure or outlining a few related ideas. For diagrams that readers need to zoom into or explore one connection at a time, this template provides the dynamic-diagrams filter. It can also draw a map of the articles in a folder from the links between them."
+  },
+  {
+    "objectID": "doc/Examples/example5.html#diagram-options",
+    "href": "doc/Examples/example5.html#diagram-options",
+    "title": "How to make dynamic diagrams",
+    "section": "Diagram Options",
+    "text": "Diagram Options\nWrite options as key: value lines inside the block.\n\ndirection applies to flow. Use vertical for top to bottom (the default) or horizontal for left to right.\nhighlight controls which arrows light up when you hover over a node. Use incoming for arrows pointing to it, outgoing for arrows leaving it, or all for both (the default).\nsize controls how arrows affect node size. The default is uniform for diagrams you write and incoming for folder maps.\n\nsize: uniform uses the standard dimensions for each shape.\nsize: incoming counts arrows pointing to a node.\nsize: outgoing counts arrows leaving a node.\nsize: total adds the incoming and outgoing counts.\nsize: net subtracts the outgoing count from the incoming count. A node with three incoming and one outgoing arrow gets a score of 2. A node with equal counts gets a score of 0.\n\nRepeated links between the same two nodes in the same direction count once.\nwidth and height set the diagram frame in whole pixels (at least 200). By default, the frame uses the available width and is 400 pixels high. When you set a width, the frame is centered and shrinks to fit on narrower screens.\n\nGive a diagram an ID, as in ~~~ {#procedure .dynamic-diagram}, to link to it from elsewhere on the page."
+  },
+  {
+    "objectID": "doc/Examples/example5.html#node-options",
+    "href": "doc/Examples/example5.html#node-options",
+    "title": "How to make dynamic diagrams",
+    "section": "Node Options",
+    "text": "Node Options\nWhen writing nodes yourself, put attributes in braces after a node name, on either end of an arrow or on a line of its own. Separate multiple attributes with spaces, as in {shape=\"ellipse\" color=\"#7aa6da\"}. For example, Measurements {shape=\"rectangle\"} adds a node with no arrows. The same name refers to the same node throughout the block. When you set an attribute more than once, its last value is used and the other attributes keep their values.\n\nshape accepts circle, rectangle, square, ellipse, or diamond. Rectangles and squares have rounded corners by default. Nodes you write use rectangle by default, and folder maps use circle.\ncorner-radius controls how rounded rectangles and squares are. Use a number from 0 to 5. Each unit adds 10% of the shorter side to the radius, so 0 gives sharp corners and 5 gives maximum rounding. The default is 1. For example, {shape=\"square\" corner-radius=2.5} gives a radius of one quarter of the side.\ncolor sets the fill. Automatic fills blend the site’s link color or the map’s depth color with the page background. An explicit fill, such as color=\"#7aa6da\", stays the same when the page theme changes. Use a three- or six-digit hex color in quotes.\nborder-color overrides the border shade derived from the fill. Use the same hex format as for color. The text also takes its color from the fill.\nborder-width sets the outline width in pixels (default 1.5). Use border-width=\"0\" to hide the outline.\nurl opens a link when the reader clicks the node. Use a page-relative URL, a fragment such as url=\"#procedure\", or a full web address."
+  },
+  {
+    "objectID": "doc/Examples/example5.html#mapping-a-folder",
+    "href": "doc/Examples/example5.html#mapping-a-folder",
+    "title": "How to make dynamic diagrams",
+    "section": "Mapping a Folder",
+    "text": "Mapping a Folder\nWith layout: network, set source to a folder path relative to the Quarto project. For example, source: doc maps the .qmd articles under doc/. The map draws arrows from the links between articles in that folder. Each node shows the article’s title from its YAML header, or the file name without .qmd when the article has no title. Click a node to open its article.\nFor a crowded network, increase spacing above its default of 1. For example, spacing: 1.4 increases the collision spacing and the gap the layout aims for between linked nodes by 40%. The final gaps depend on how the forces balance. When the map opens, the layout compares its proportions with the canvas and spreads the nodes horizontally or vertically to make better use of the available space.\nNodes are colored by folder depth. Depth 1 contains the articles directly inside the selected folder, and depth 2 contains the articles one subfolder down.\nWhen nodes are sized by their links, each depth gets its own size range. Shallower nodes get the larger sizes. Within a depth, higher link counts make a node larger, with the first few links having the most effect. With size: net, a node with equal incoming and outgoing counts gets the middle of its depth’s area range. More incoming than outgoing links make it larger, and more outgoing than incoming links make it smaller. Use size: uniform to give nodes of the same shape the same size at every depth.\n\nStyling with Selection Rules\nUse selection rules to style groups of nodes. Start with depth N: followed by attributes in braces to set the base styling for all nodes at that depth. To mark an exception or highlight a group of articles, give those articles a style name with diagram in their YAML headers. Here is the full header of this page.\n---\ntitle: 'How to make dynamic diagrams'\ndiagram: mytag\n---\nAdd style NAME: to the map block, using the same name as in the article header and putting the attributes in braces. Both kinds of rule accept shape, corner-radius, color, border-color, and border-width. Names can contain letters, digits, underscores, and hyphens. Start the name with a letter, digit, or underscore.\nThe map applies the depth rule first, then replaces any properties set by the named style. If a map has no rule for the article’s style name, the node keeps its depth styling.\nAdd show-legend: true to show legend entries for rules that are used in a folder map and have a label=\"…\" attribute. For example, you can label the named styles and leave the depth rules unlabeled to show only those styles in the legend. Hover over a legend entry or focus it with the keyboard to highlight its nodes. By default, the map hides the legend.\nThe map below sizes nodes by incoming links and uses green circles for the articles directly inside doc/Examples. The mytag style changes this page’s node to amber while keeping its circle shape.\n~~~ {.dynamic-diagram}\nlayout: network\nsource: doc/Examples\nsize: incoming\nhighlight: incoming\nshow-legend: true\ndepth 1: {shape=\"circle\" color=\"#6eea9a\" label=\"Depth 1\"}\nstyle mytag: {color=\"#ffb73b\" border-width=4 label=\"mytag\"}\n~~~\n\n\n\n\n\n\n\\(\\)"
   },
   {
     "objectID": "doc/Examples/example4.html",
@@ -207,13 +214,20 @@
     "href": "doc/Examples/example2.html",
     "title": "How to use LaTeX syntax",
     "section": "",
-    "text": "In the scientific community, it is very common to have texts, equations, and full documents already written in LaTeX. This implies that one needs to translate such content to the Quarto Markdown syntax explained in the previous guide. However, this template allows for the use of some simple LaTeX syntax (in combination with native syntax), which is converted on the fly to the correct Quarto Markdown format. Start the page with the same YAML header you would use for any other Quarto page. This document serves as both a guide and a test file for the translation rules. It is written using the supported LaTeX commands to explain exactly how the transformation works."
+    "text": "Scientific articles and notes are often written in LaTeX. In this template, text from a LaTeX document can be used alongside Markdown in the same .qmd file. Start with the YAML header described in the previous guide, then paste the contents of the LaTeX document body below it.\nPandoc reads the LaTeX it recognizes, and Quarto renders it together with the Markdown on the page. The examples below show some common uses, including how LaTeX labels become Quarto cross-references."
   },
   {
     "objectID": "doc/Examples/example2.html#this-is-a-subsection",
     "href": "doc/Examples/example2.html#this-is-a-subsection",
     "title": "How to use LaTeX syntax",
     "section": "This is a subsection",
-    "text": "This is a subsection\n\nThis is a sub-subsection\nBecause the script converts this directly into native Markdown, the system automatically generates a reference identifier for it based on the heading’s name (lowercase, using hyphens instead of spaces). This allows you to easily link back to the translated section using standard Markdown linking, such as typing [this section](#sections-and-subsections) to navigate back to this section."
+    "text": "This is a subsection\n\nThis is a sub-subsection\nA heading can be linked by its identifier. For example, [this section](#sections-and-subsections) links to this section. To give a heading a specific identifier, place a \\label{...} after it. The heading below can be linked with [Figures and Tables](#sec-labeled-content), which takes you to Figures and Tables.\n\\section{Figures and Tables}\n\\label{labeled-content}"
+  },
+  {
+    "objectID": "doc/Examples/example2.html#footnotes",
+    "href": "doc/Examples/example2.html#footnotes",
+    "title": "How to use LaTeX syntax",
+    "section": "Footnotes",
+    "text": "Footnotes\n\n\nThis footnote was written in LaTeX.↩︎"
   }
 ]
