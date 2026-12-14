@@ -213,9 +213,13 @@ function U.open_data_records(options, script_dir, tag, default_header_row)
 
     local delimiter, runs = data_delimiter(options.delimiter or format.delimiter or DATA_FORMAT_DEFAULTS.delimiter, fail)
     local comment = U.strip_quotes(options.comment or format.comment or DATA_FORMAT_DEFAULTS.comment)
-    local header_row = options["header-row"] or default_header_row
-    if header_row ~= "first" and header_row ~= "none" then
-        fail(string.format("header-row must be first or none (got '%s')", header_row))
+    local header_option = options["header-row"]
+    local header_row = default_header_row
+    if header_option ~= nil then
+        if header_option ~= "true" and header_option ~= "false" then
+            fail(string.format("header-row must be true or false (got '%s')", header_option))
+        end
+        header_row = header_option == "true"
     end
 
     local file = open_data_file(src, script_dir)
@@ -225,7 +229,7 @@ function U.open_data_records(options, script_dir, tag, default_header_row)
     local function read_record()
         local fields, line = next_record()
         if not fields then return end
-        local is_header = not width and header_row == "first"
+        local is_header = not width and header_row
         if width and #fields ~= width then
             fail(string.format("expected %d fields, found %d", width, #fields), line)
         end

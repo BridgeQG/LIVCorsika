@@ -222,7 +222,7 @@ end
 local function apply_table_option(opts, key, val)
     key = U.trim(key):lower()
     val = U.trim(val)
-    if val == "" then return end
+    if val == "" and key ~= "header-row" then return end
     if key == "src" then opts.src = val
     elseif key == "delimiter" or key == "comment" or key == "header-row" then opts[key] = val
     elseif key == "searchable" then opts.searchable = val ~= "false"
@@ -249,7 +249,7 @@ end
 
 -- Builds the table container and the entries that need document rendering.
 local function render_table(opts, columns_meta)
-    local records, file <close> = U.open_data_records(opts, SCRIPT_DIR, TAG, "first")
+    local records, file <close> = U.open_data_records(opts, SCRIPT_DIR, TAG, true)
     local headers, rows = nil, pandoc.List{}
     for fields, _, is_header in records do
         if is_header then

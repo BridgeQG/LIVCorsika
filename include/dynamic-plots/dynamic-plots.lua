@@ -318,7 +318,7 @@ end
 -- Converts delimited records into a matrix of finite numbers.
 local function read_numeric_matrix(options, context)
     local src = U.strip_quotes(options.src)
-    local records, file <close> = U.open_data_records(options, SCRIPT_DIR, TAG, "none")
+    local records, file <close> = U.open_data_records(options, SCRIPT_DIR, TAG, false)
     local rows = {}
     for fields, line, is_header in records do
         if not is_header then

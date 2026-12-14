@@ -29,7 +29,7 @@ Write table options as `key: value` lines inside the block.
 - `src` sets the path to the data file (required).
 - `delimiter` sets the separator between fields. The default is a comma for CSV and one or more tabs for other files. Use `tab`, `space`, or `whitespace` for runs of tabs, spaces, or either. Quote a literal delimiter, as in `delimiter: ", "`. Use `delimiter: "\t"` for a single tab.
 - `comment` sets the marker for comment lines. It defaults to `#`. Use `comment: "%"` for a file with percent-sign comments.
-- `header-row` controls how the reader treats the first record. Use `first` (the default) to read the headings from the first row after comments and blank lines. Use `none` to keep that row as data.
+- `header-row` defaults to `true`, which reads column headings from the first record after comments and blank lines. Use `header-row: false` to keep that record as data.
 - `searchable` shows or hides the search bar above the table (`true` or `false`, default `true`).
 - `sortable` enables or disables sorting across all columns (`true` or `false`, default `true`).
 - `per-page` sets the initial number of rows per page (default 15). The page controls appear when more rows are available.
