@@ -356,10 +356,11 @@ end
 
 -- Spaces requests across pages as well as within a page.
 function U.fetch_catalog(url, limits)
-    local ok, _, body = pcall(pandoc.mediabag.fetch, url)
+    local ok, mime_or_error, body = pcall(pandoc.mediabag.fetch, url)
     local cooldown = (not ok and limits.failure_cooldown) or limits.cooldown
     if cooldown > 0 then pandoc.pipe("sleep", {tostring(cooldown)}, "") end
-    if ok then return body end
+    if ok then return body, mime_or_error end
+    return nil, tostring(mime_or_error)
 end
 
 -- Fetches each missing or refreshable key at most once in the current build.

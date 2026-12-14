@@ -21,9 +21,11 @@ local SIMBAD_FIELD_ORDER = {
 -- Downloads and caches a survey cutout.
 local function save_simbad_thumbnail(name, object)
     local query = SKY_CUTOUT_QUERY .. string.format("&ra=%.10f&dec=%.10f", object.ra_deg, object.dec_deg)
-    local jpeg = U.fetch_catalog(SKY_CUTOUT_API .. query, SKY_CUTOUT_LIMITS)
+    local jpeg, detail = U.fetch_catalog(SKY_CUTOUT_API .. query, SKY_CUTOUT_LIMITS)
     if not jpeg or jpeg:sub(1, 3) ~= string.char(255, 216, 255) then
-        io.stderr:write(string.format("[%s] Warning: Could not download the sky thumbnail for %s.\n", TAG, object.main_id))
+        local reason = jpeg and string.format("expected JPEG, received %s (%d bytes)", detail, #jpeg) or detail
+        io.stderr:write(string.format("[%s] Warning: Could not download the sky thumbnail for %s: %s\n",
+            TAG, object.main_id, reason))
         return
     end
 
